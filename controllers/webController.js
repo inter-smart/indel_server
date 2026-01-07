@@ -38,96 +38,85 @@ class WebController {
       // }
 
       // Fetch all required data in parallel
-      const [
-        heroBanner,
-        announcement,
-        faqs,
-        loanSteps,
-        homeStatistics,
-        homePageData,
-        lifeAtIndel,
-        blogs,
-        popUp,
-        smartMoneyDeals,
-        branchLocatorData,
-      ] = await Promise.all([
-        models.HeroBanner.findAll({
-          where: {
-            is_active: true,
-            [Op.or]: [{ state_id: stateId || null }, { state_id: null }],
-          },
-          include: [{ model: models.CareerStates, attributes: ["state_name"], as: "state" }],
-          order: [
-            [sequelize.literal(`state_id ${stateId ? "= " + stateId : "IS NULL"}`), "DESC"],
-            ["order", "ASC"],
-            ["createdAt", "DESC"],
-          ],
-          limit: 5,
-        }).catch((err) => {
-          console.error("Failed to fetch heroBanner:", err.message);
-          throw err;
-        }),
-        models.Announcement.findAll({
-          where: {
-            is_active: true,
-            state_id: stateId || null,
-          },
-        }).catch((err) => {
-          console.error("Failed to fetch Announcement:", err.message);
-          throw err;
-        }),
-        models.HomeFaq.findAll({
-          where: { is_active: true, [Op.or]: [{ state_id: stateId || null }, { state_id: null }] },
-          order: [["order", "ASC"]],
-        }).catch((err) => {
-          console.error("Failed to fetch faqs:", err.message);
-          throw err;
-        }),
-        models.HomeLoanStep.findAll({ where: { is_active: true }, order: [["order", "ASC"]] }).catch((err) => {
-          console.error("Failed to fetch loanSteps:", err.message);
-          throw err;
-        }),
-        models.AboutStatistics.findAll().catch((err) => {
-          console.error("Failed to fetch homeStatistics:", err.message);
-          throw err;
-        }),
-        models.HomePageContent.findAll().catch((err) => {
-          console.error("Failed to fetch pageContent:", err.message);
-          throw err;
-        }),
-        models.Awards.findAll({
-          attributes: ["id", "title", "description", "image", "year", "image_alt", "is_slide"],
-        }).catch((err) => {
-          console.error("Failed to fetch lifeAtIndel:", err.message);
-          throw err;
-        }),
-        models.IndelCares.findAll({
-          attributes: ["id", "title", "show_on_home", "description", "image", "image_alt", "event_date", "slug"],
-          where: { is_active: true, show_on_home: true },
-          order: [["event_date", "DESC"]],
-        }).catch((err) => {
-          console.error("Failed to fetch indel cares:", err.message);
-          throw err;
-        }),
-        models.PopupSettings.findAll().catch((err) => {
-          console.error("Failed to fetch popUp:", err.message);
-          throw err;
-        }),
-        models.SmartMoneyDeals.findAll({
-          attributes: ["id", "title", "icon", "order", "is_active", "link"],
-          where: { is_active: true },
-          order: [["order", "ASC"]],
-        }).catch((err) => {
-          console.error("Failed to fetch smartMoneyDeals:", err.message);
-          throw err;
-        }),
-        models.BranchLocatorPageContents.findAll({
-          attributes: ["id", "title", "description"],
-        }).catch((err) => {
-          console.error("Failed to fetch branchLocatorData:", err.message);
-          throw err;
-        }),
-      ]);
+      const [heroBanner, announcement, faqs, loanSteps, homeStatistics, homePageData, lifeAtIndel, blogs, popUp, smartMoneyDeals, branchLocatorData] =
+        await Promise.all([
+          models.HeroBanner.findAll({
+            where: {
+              is_active: true,
+              [Op.or]: [{ state_id: stateId || null }, { state_id: null }],
+            },
+            include: [{ model: models.CareerStates, attributes: ["state_name"], as: "state" }],
+            order: [
+              [sequelize.literal(`state_id ${stateId ? "= " + stateId : "IS NULL"}`), "DESC"],
+              ["order", "ASC"],
+              ["createdAt", "DESC"],
+            ],
+            limit: 5,
+          }).catch((err) => {
+            console.error("Failed to fetch heroBanner:", err.message);
+            throw err;
+          }),
+          models.Announcement.findAll({
+            where: {
+              is_active: true,
+              state_id: stateId || null,
+            },
+          }).catch((err) => {
+            console.error("Failed to fetch Announcement:", err.message);
+            throw err;
+          }),
+          models.HomeFaq.findAll({
+            where: { is_active: true, [Op.or]: [{ state_id: stateId || null }, { state_id: null }] },
+            order: [["order", "ASC"]],
+          }).catch((err) => {
+            console.error("Failed to fetch faqs:", err.message);
+            throw err;
+          }),
+          models.HomeLoanStep.findAll({ where: { is_active: true }, order: [["order", "ASC"]] }).catch((err) => {
+            console.error("Failed to fetch loanSteps:", err.message);
+            throw err;
+          }),
+          models.AboutStatistics.findAll().catch((err) => {
+            console.error("Failed to fetch homeStatistics:", err.message);
+            throw err;
+          }),
+          models.HomePageContent.findAll().catch((err) => {
+            console.error("Failed to fetch pageContent:", err.message);
+            throw err;
+          }),
+          models.Awards.findAll({
+            attributes: ["id", "title", "description", "image", "year", "image_alt", "is_slide"],
+          }).catch((err) => {
+            console.error("Failed to fetch lifeAtIndel:", err.message);
+            throw err;
+          }),
+          models.IndelCares.findAll({
+            attributes: ["id", "title", "show_on_home", "description", "image", "image_alt", "event_date", "slug"],
+            where: { is_active: true, show_on_home: true },
+            order: [["event_date", "DESC"]],
+          }).catch((err) => {
+            console.error("Failed to fetch indel cares:", err.message);
+            throw err;
+          }),
+          models.PopupSettings.findAll().catch((err) => {
+            console.error("Failed to fetch popUp:", err.message);
+            throw err;
+          }),
+          models.SmartMoneyDeals.findAll({
+            attributes: ["id", "title", "icon", "order", "is_active", "link"],
+            where: { is_active: true },
+            order: [["order", "ASC"]],
+          }).catch((err) => {
+            console.error("Failed to fetch smartMoneyDeals:", err.message);
+            throw err;
+          }),
+          models.BranchLocatorPageContents.findAll({
+            attributes: ["id", "title", "description"],
+          }).catch((err) => {
+            console.error("Failed to fetch branchLocatorData:", err.message);
+            throw err;
+          }),
+        ]);
 
       const settings = popUp[0] || null;
       const isBanner = settings?.is_banner || false;
@@ -229,41 +218,40 @@ class WebController {
       //   return res.json({ status: "success", data: JSON.parse(cachedData) });
       // }
 
-      const [aboutBanner, aboutContent, lifeAtIndelImages, quickLinks, teamMessages, serviceImages, statsData, accolades] =
-        await Promise.all([
-          models.AboutBanner.findAll({
-            where: {
-              is_active: true,
-            },
-            order: [["order", "ASC"]],
-            attributes: ["id", "title", "super_title", "image", "image_mobile", "alt_text", "order", "is_active"],
-          }),
-          models.AboutPageContent.findAll(),
-          models.AboutLifeAtIndelGallery.findAll({
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-          models.AboutQuickLinks.findAll({
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-          models.AboutMessageFromTeam.findAll({
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-          models.AboutServiceGallery.findAll({
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-          models.AboutStatistics.findAll({
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-          models.AboutAccolades.findAll({
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-        ]);
+      const [aboutBanner, aboutContent, lifeAtIndelImages, quickLinks, teamMessages, serviceImages, statsData, accolades] = await Promise.all([
+        models.AboutBanner.findAll({
+          where: {
+            is_active: true,
+          },
+          order: [["order", "ASC"]],
+          attributes: ["id", "title", "super_title", "image", "image_mobile", "alt_text", "order", "is_active"],
+        }),
+        models.AboutPageContent.findAll(),
+        models.AboutLifeAtIndelGallery.findAll({
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+        models.AboutQuickLinks.findAll({
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+        models.AboutMessageFromTeam.findAll({
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+        models.AboutServiceGallery.findAll({
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+        models.AboutStatistics.findAll({
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+        models.AboutAccolades.findAll({
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+      ]);
 
       const data = {
         aboutBanner,
@@ -995,36 +983,35 @@ class WebController {
       //   return res.json({ status: "success", data: JSON.parse(cachedData) });
       // }
 
-      const [msmeLoanContent, msmeLoanSupportedIndustries, msmeOfferings, msmeTargetedAudience, msmeLoanFaq, msmeLoanTypes] =
-        await Promise.all([
-          models.MsmeLoanContent.findAll(),
-          models.MsmeLoanSupportedIndustries.findAll({
-            // attributes: ["id", "image", "title", "description", "is_active", "order"],
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-          models.MsmeOfferings.findAll({
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-          models.MsmeTargetedAudience.findAll({
-            // attributes: ["id", "icon", "title", "description", "is_active", "order"],
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-          models.MsmeLoanFaq.findAll({
-            where: {
-              // is_active: true,
-              state_id: stateId || null,
-            },
-            order: [[Sequelize.literal('CAST("order" AS INTEGER)'), "ASC"]],
-          }),
-          models.MsmeloanTypes.findAll({
-            // attributes: ["id", "image", "image_alt", "title", "sub_title", "description", "link", "is_active", "order"],
-            where: { is_active: true },
-            order: [["order", "ASC"]],
-          }),
-        ]);
+      const [msmeLoanContent, msmeLoanSupportedIndustries, msmeOfferings, msmeTargetedAudience, msmeLoanFaq, msmeLoanTypes] = await Promise.all([
+        models.MsmeLoanContent.findAll(),
+        models.MsmeLoanSupportedIndustries.findAll({
+          // attributes: ["id", "image", "title", "description", "is_active", "order"],
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+        models.MsmeOfferings.findAll({
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+        models.MsmeTargetedAudience.findAll({
+          // attributes: ["id", "icon", "title", "description", "is_active", "order"],
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+        models.MsmeLoanFaq.findAll({
+          where: {
+            // is_active: true,
+            state_id: stateId || null,
+          },
+          order: [[Sequelize.literal('CAST("order" AS INTEGER)'), "ASC"]],
+        }),
+        models.MsmeloanTypes.findAll({
+          // attributes: ["id", "image", "image_alt", "title", "sub_title", "description", "link", "is_active", "order"],
+          where: { is_active: true },
+          order: [["order", "ASC"]],
+        }),
+      ]);
 
       const data = {
         msmeLoanContent: msmeLoanContent[0] || null,
@@ -1335,77 +1322,68 @@ class WebController {
         },
       };
 
-      const [
-        careersContent,
-        careerBanners,
-        careerGallery,
-        careerStates,
-        careerJobs,
-        empBenefits,
-        awards,
-        awardContent,
-        testimoinials,
-      ] = await Promise.all([
-        models.CareersContent.findAll(),
-        models.CareerBanners.findAll({
-          where: { is_active: true },
-          order: [["order", "ASC"]],
-        }),
-        models.CareerGallery.findAll({
-          where: { is_active: true },
-          order: [["order", "ASC"]],
-        }),
-        models.CareerStates.findAll({
-          order: [["state_name", "ASC"]],
-        }),
-        models.CareerJobs.findAll({
-          where: whereClause,
-          include: [
-            { model: models.CareerRoles, as: "role", attributes: ["role_name"] },
-            {
-              model: models.CareerLocations,
-              as: "locations",
-              attributes: ["location_name"],
-              through: { attributes: [], required: false },
-              include: [
-                {
-                  model: models.Districts,
-                  as: "district",
-                  attributes: ["state_id"],
-                  where: { is_active: true },
-                  required: true,
-                  include: [
-                    {
-                      model: models.CareerStates,
-                      as: "state",
-                      attributes: ["id", "state_name"],
-                    },
-                  ],
-                },
-              ],
-            },
-            {
-              model: models.CareerStates,
-              as: "states",
-              attributes: ["id", "state_name"],
-              through: { attributes: [], required: false },
-            },
-          ],
-          order: [["id", "ASC"]],
-        }),
-        models.EmployeeBenefits.findAll({
-          where: { is_active: true },
-          order: [["order", "ASC"]],
-        }),
-        models.Awards.findAll({
-          where: { is_active: true },
-          order: [["order", "ASC"]],
-        }),
-        models.AwardPageContent.findAll({
-          attributes: ["id", "mobile_title"],
-        }),
-        models.Testimonials.findAll(),
-      ]);
+      const [careersContent, careerBanners, careerGallery, careerStates, careerJobs, empBenefits, awards, awardContent, testimoinials] =
+        await Promise.all([
+          models.CareersContent.findAll(),
+          models.CareerBanners.findAll({
+            where: { is_active: true },
+            order: [["order", "ASC"]],
+          }),
+          models.CareerGallery.findAll({
+            where: { is_active: true },
+            order: [["order", "ASC"]],
+          }),
+          models.CareerStates.findAll({
+            order: [["state_name", "ASC"]],
+          }),
+          models.CareerJobs.findAll({
+            where: whereClause,
+            include: [
+              { model: models.CareerRoles, as: "role", attributes: ["role_name"] },
+              {
+                model: models.CareerLocations,
+                as: "locations",
+                attributes: ["location_name"],
+                through: { attributes: [], required: false },
+                include: [
+                  {
+                    model: models.Districts,
+                    as: "district",
+                    attributes: ["state_id"],
+                    where: { is_active: true },
+                    required: true,
+                    include: [
+                      {
+                        model: models.CareerStates,
+                        as: "state",
+                        attributes: ["id", "state_name"],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                model: models.CareerStates,
+                as: "states",
+                attributes: ["id", "state_name"],
+                through: { attributes: [], required: false },
+              },
+            ],
+            order: [["id", "ASC"]],
+          }),
+          models.EmployeeBenefits.findAll({
+            where: { is_active: true },
+            order: [["order", "ASC"]],
+          }),
+          models.Awards.findAll({
+            where: { is_active: true },
+            order: [["order", "ASC"]],
+          }),
+          models.AwardPageContent.findAll({
+            attributes: ["id", "mobile_title"],
+          }),
+          models.Testimonials.findAll(),
+        ]);
 
       // Process careerJobs to format locations for multiple states
       const formattedCareerJobs = careerJobs.map((job) => {
@@ -1427,8 +1405,7 @@ class WebController {
               // Format: "Kerala: Calicut, Balussery and Chandra Nagar" or with ", etc."
               if (stateLocations.length > 0) {
                 const lastLocation = stateLocations.pop();
-                const locationString =
-                  stateLocations.length > 0 ? `${stateLocations.join(", ")} and ${lastLocation}` : lastLocation;
+                const locationString = stateLocations.length > 0 ? `${stateLocations.join(", ")} and ${lastLocation}` : lastLocation;
                 return `${capitalizeWords(state.state_name)}: ${locationString}${stateLocations.length + 1 > 3 ? ", etc." : ""}`;
               }
               return `${capitalizeWords(state.state_name)}: No Specific Locations`;
@@ -1609,17 +1586,7 @@ class WebController {
               model: models.EventGallery,
               as: "galleryItems",
               where: galleryWhere,
-              attributes: [
-                "id",
-                "image",
-                "video",
-                "is_video",
-                "order",
-                "image_alt",
-                "video_thumbnail",
-                "thumbnail_alt",
-                "createdAt",
-              ],
+              attributes: ["id", "image", "video", "is_video", "order", "image_alt", "video_thumbnail", "thumbnail_alt", "createdAt"],
               required: type !== "all", // Use inner join for specific types
               order: [["order", "ASC"]],
             },
@@ -1704,18 +1671,7 @@ class WebController {
           is_active: true,
           event_type_id: event.id,
         },
-        attributes: [
-          "id",
-          "image",
-          "video",
-          "is_video",
-          "order",
-          "image_alt",
-          "video_thumbnail",
-          "thumbnail_alt",
-          "event_type_id",
-          "is_active",
-        ],
+        attributes: ["id", "image", "video", "is_video", "order", "image_alt", "video_thumbnail", "thumbnail_alt", "event_type_id", "is_active"],
         limit: limitNum,
         offset: offset,
         order: [["order", "ASC"]],
@@ -1761,17 +1717,7 @@ class WebController {
           {
             model: models.EventGallery,
             as: "galleryItems",
-            attributes: [
-              "id",
-              "image",
-              "video",
-              "is_video",
-              "order",
-              "image_alt",
-              "video_thumbnail",
-              "thumbnail_alt",
-              "createdAt",
-            ],
+            attributes: ["id", "image", "video", "is_video", "order", "image_alt", "video_thumbnail", "thumbnail_alt", "createdAt"],
             order: [["order", "ASC"]],
           },
         ],
@@ -1886,34 +1832,12 @@ class WebController {
       const [content, slideItems, nonSlideItems] = await Promise.all([
         models.IndelCaresContent.findAll(),
         models.IndelCares.findAll({
-          attributes: [
-            "id",
-            "title",
-            "description",
-            "image",
-            "event_date",
-            "image_alt",
-            "is_slider",
-            "is_active",
-            "order",
-            "slug",
-          ],
+          attributes: ["id", "title", "description", "image", "event_date", "image_alt", "is_slider", "is_active", "order", "slug"],
           where: { is_active: true, is_slider: true },
           order: [["event_date", "DESC"]],
         }),
         models.IndelCares.findAndCountAll({
-          attributes: [
-            "id",
-            "title",
-            "description",
-            "image",
-            "event_date",
-            "image_alt",
-            "is_slider",
-            "is_active",
-            "order",
-            "slug",
-          ],
+          attributes: ["id", "title", "description", "image", "event_date", "image_alt", "is_slider", "is_active", "order", "slug"],
           where: { is_active: true },
           order: [["order", "ASC"]],
           limit,
@@ -2451,8 +2375,8 @@ class WebController {
   }
 
   static async newsDetails(req, res, next) {
-const { slug } = req.params;
-const cacheKey = `webNewsData_${slug}`;
+    const { slug } = req.params;
+    const cacheKey = `webNewsData_${slug}`;
 
     try {
       await CacheService.invalidate(`webNewsData_${slug}`);
@@ -2540,7 +2464,6 @@ const cacheKey = `webNewsData_${slug}`;
     }
   }
 
-
   static async getNcdPageData(req, res, next) {
     const cacheKey = `ncdPageData`;
 
@@ -2576,10 +2499,7 @@ const cacheKey = `webNewsData_${slug}`;
       console.error("Error fetching NCD page data:", error.message);
       next(new CustomError("Failed to fetch NCD page data", 500, error.message));
     }
-}
-
-
-
+  }
 }
 
 module.exports = WebController;
