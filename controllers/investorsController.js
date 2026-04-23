@@ -224,8 +224,8 @@ class InvestorsController {
         }),
       ]);
 
-      const currentReports = allReports.filter(report => !report.is_past);
-      const pastReports = allReports.filter(report => report.is_past);
+      const currentReports = allReports.filter((report) => !report.is_past);
+      const pastReports = allReports.filter((report) => report.is_past);
 
       const data = {
         content: content[0] || null,
@@ -307,15 +307,19 @@ class InvestorsController {
           attributes: ["investors_contact_title", "page_title"],
         }),
         models.InvestorsContact.findAll({
-          attributes: ["id", "title", "name", "address", "email", "phone", "order", "is_active"],
+          attributes: ["id", "title", "name", "address", "email", "phone", "order", "is_active", "file", "type"],
           where: { is_active: true },
           order: [["order", "ASC"]],
         }),
       ]);
 
+      const textContacts = contact.filter((c) => !c.type || c.type === "text");
+      const pdfContacts = contact.filter((c) => c.type === "pdf");
+
       const data = {
         content: content[0] || null,
-        contact,
+        text_contacts: textContacts,
+        pdf_contacts: pdfContacts,
       };
 
       await cacheService.set(cacheKey, JSON.stringify(data), 3600);
