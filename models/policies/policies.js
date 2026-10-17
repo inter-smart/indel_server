@@ -9,6 +9,10 @@ module.exports = (sequelize) => {
         primaryKey: true,
         autoIncrement: true,
       },
+      title: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
       meta_title: {
         type: DataTypes.STRING,
         allowNull: true,
@@ -22,6 +26,7 @@ module.exports = (sequelize) => {
           "gold-loan-terms-and-conditions",
           "kyc-policy",
           "methodology-and-valuation-of-gold-collateral",
+          "contest",
         ),
         allowNull: true,
       },
