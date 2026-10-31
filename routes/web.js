@@ -3,16 +3,17 @@ const router = express.Router();
 const WebController = require("../controllers/webController");
 const JobApplicationsController = require("../controllers/resumeController");
 const createUploadMiddleware = require("../middlewares/multerMiddleware");
+const { uploadResume } = require("../middlewares/resumeUploadMiddleware");
 const InvestorsController = require("../controllers/investorsController");
 const { validateJobApplicationSubmission, validateGeneralApplicationSubmission } = require("../utils/validator");
 const JobApplicationSubmissionController = require("../controllers/career/jobApplicationController");
 const MetaDataController = require("../controllers/meta/metaDataController");
 const GoldRateController = require("../controllers/general/goldRateController");
 const FaqController = require("../controllers/faqController");
+const CelebrationsWebController = require("../controllers/celebrations/celebrationsWebController");
 
 const upload = createUploadMiddleware("job-applications");
 const uploadField = upload.single("file");
-const uploadApplicantFile = upload.single("applicant[file]");
 
 router.get("/meta", MetaDataController.getMetaData);
 router.get("/gold-rate", GoldRateController.fetchGoldRate);
@@ -44,6 +45,9 @@ router.get("/career-active-jobs", WebController.ActiveJobs);
 router.get("/event-gallery", WebController.eventGallery);
 router.get("/event", WebController.event);
 router.get("/more-events", WebController.galleryItems);
+router.get("/celebrations", CelebrationsWebController.categories);
+router.get("/celebrations/:slug", CelebrationsWebController.subcategories);
+router.get("/celebrations/:slug/:subSlug", CelebrationsWebController.media);
 router.get("/awards", WebController.Awards);
 router.get("/investors/report", InvestorsController.AnnualReports);
 router.get("/investors/contact", InvestorsController.contact);
@@ -74,7 +78,7 @@ router.get("/ncd-forms", WebController.getNcdPageData);
 router.post("/career/resume", uploadField, JobApplicationsController.create);
 router.get("/career/resume", uploadField, JobApplicationsController.getAll);
 
-router.post("/careers/job_application", validateJobApplicationSubmission, uploadApplicantFile, JobApplicationSubmissionController.submitApplication);
+router.post("/careers/job_application", validateJobApplicationSubmission, uploadResume, JobApplicationSubmissionController.submitApplication);
 
 router.get("/careers/job_applications", JobApplicationSubmissionController.listApplications);
 router.get("/careers/export_job_applications", JobApplicationSubmissionController.exportApplicationsToExcel);
@@ -83,7 +87,7 @@ router.get("/careers/export_general_applications", JobApplicationSubmissionContr
 router.post(
   "/careers/general_application",
   validateGeneralApplicationSubmission,
-  uploadApplicantFile,
+  uploadResume,
   JobApplicationSubmissionController.submitGeneralApplication,
 );
 
