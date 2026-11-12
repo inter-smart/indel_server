@@ -183,6 +183,8 @@ class DashboardController {
           generalApplications,
           generalApplications30d,
           applicants,
+          resumesExpiringSoon,
+          resumesExpiredRecently,
           jobMonthly,
           generalMonthly,
           jobByStatus,
@@ -197,6 +199,8 @@ class DashboardController {
           models.GeneralApplications.count(),
           countSince(models.GeneralApplications, "application_date", 30),
           models.Applicants.count(),
+          models.Applicants.count({ where: { warning_sent_at: { [Op.ne]: null } } }),
+          models.Applicants.count({ where: { expired_at: { [Op.gte]: new Date(Date.now() - 7 * DAY_MS) } } }),
           monthlyCounts(models.JobApplications, monthsStart),
           monthlyCounts(models.GeneralApplications, monthsStart),
           countByStatus(models.JobApplications),
@@ -237,6 +241,8 @@ class DashboardController {
           generalApplications,
           generalApplications30d,
           applicants,
+          resumesExpiringSoon,
+          resumesExpiredRecently,
         });
 
         // Applications per month
