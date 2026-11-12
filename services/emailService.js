@@ -1482,4 +1482,221 @@ alt="" width="11" height="11">
   }
 };
 
-module.exports = { sendOtpEmail, newsLetterConfirmation, enquiryMail, careerMail, sendMailToHRs, sendPasswordResetEmail };
+// Shared wrapper reused by the resume-expiry emails below, matching the
+// header/footer look of careerMail/sendMailToHRs without re-copying it 3x.
+const buildCareerEmailHtml = (heading, bodyHtml) => `<!DOCTYPE html>
+<html>
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>emailer</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+body,
+html {
+-webkit-text-size-adjust: 100%;
+-ms-text-size-adjust: 100%;
+}
+</style>
+
+</head>
+
+<body bgcolor="#fff" leftmargin="0" topmargin="0" marginwidth="0" marginheight="0">
+<div style="margin:auto;padding: 45px; width:600px;background: #fff;box-shadow: 0 0 52.7px 0 rgba(0, 0, 0, 0.10);">
+<table id="Table_01" width="600px" border="0" cellpadding="0" cellspacing="0" align="center"
+style="background: #fff;margin:auto;">
+<tbody>
+<tr width="100%">
+<td width="100%">
+<table width="100%" style="margin: auto;">
+<tbody>
+<tr>
+<table width="100%" style="padding: 0px;">
+<tbody>
+<tr>
+<td style="padding: 0px 60px 15px;">
+<div
+style="width: 95px;height:auto;display: block; margin: 0 auto;">
+<img src="https://ux.intersmarthosting.in/Mailers/indelmoney/images/logomilr1.png"
+width="95" height="50" loading="lazy" alt="logo">
+</div>
+</td>
+</tr>
+<tr>
+<td style="width: 100%;">
+<img src="https://ux.intersmarthosting.in/Mailers/indelmoney/images/line.png"
+width="100%" height="1">
+</td>
+</tr>
+</tbody>
+</table>
+</tr>
+
+<tr>
+<td style="padding: 25px 0 0;">
+<p style="color: #17479E;
+margin-bottom: 15px;
+margin-top: 0px;
+font-size: 18px;
+font-style: normal;
+font-weight: 500;
+text-align: center;
+line-height: 26px;">
+${heading}
+</p>
+</td>
+</tr>
+<tr>
+<td style="padding: 0 73px 0;">
+${bodyHtml}
+</td>
+</tr>
+<tr>
+<td style="width: 100%;">
+<img src="https://ux.intersmarthosting.in/Mailers/indelmoney/images/line.png"
+width="100%" height="1">
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+
+</tbody>
+</table>
+</div>
+</body>
+
+</html>
+`;
+
+const resumeExpiryWarningMail = async (email, name, daysLeft = 15) => {
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Your Resume on File is Expiring Soon",
+    html: buildCareerEmailHtml(
+      `Dear ${name || "Applicant"},`,
+      `<p style="color: #001A32;
+font-size: 14px;
+margin-top: 0px;
+text-align: center;
+margin-bottom: 20px;
+font-style: normal;
+font-weight: 400;
+line-height: 22px;">
+The resume you uploaded to Indel Money Careers will expire in ${daysLeft} days. Once it expires, your application will no longer be considered for future openings.
+<br><br>
+To keep your application active, please submit a fresh application with an updated resume before it expires.
+<br><br>
+Warm regards,<br>
+Team HR<br>
+Indel Money
+</p>`
+    ),
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    console.log("Resume expiry warning email sent successfully");
+  } catch (err) {
+    console.error("Resume expiry warning email send failed:", err);
+  }
+};
+
+const resumeExpiredMail = async (email, name) => {
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Your Resume Has Expired",
+    html: buildCareerEmailHtml(
+      `Dear ${name || "Applicant"},`,
+      `<p style="color: #001A32;
+font-size: 14px;
+margin-top: 0px;
+text-align: center;
+margin-bottom: 20px;
+font-style: normal;
+font-weight: 400;
+line-height: 22px;">
+The resume you uploaded to Indel Money Careers has now expired and your application will no longer be considered for current or upcoming openings.
+<br><br>
+If you are still interested, please submit a fresh application with an updated resume on our careers page.
+<br><br>
+Warm regards,<br>
+Team HR<br>
+Indel Money
+</p>`
+    ),
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    console.log("Resume expired email sent successfully");
+  } catch (err) {
+    console.error("Resume expired email send failed:", err);
+  }
+};
+
+const resumeExpiryHRDigestMail = async (hrEmails, expiredApplicants) => {
+  const rows = expiredApplicants
+    .map(
+      (a) => `<tr>
+<td style="padding: 6px 10px; border-bottom: 1px solid #e9ecef; font-size: 13px; color: #001A32;">${a.name || "-"}</td>
+<td style="padding: 6px 10px; border-bottom: 1px solid #e9ecef; font-size: 13px; color: #001A32;">${a.email}</td>
+<td style="padding: 6px 10px; border-bottom: 1px solid #e9ecef; font-size: 13px; color: #001A32;">${new Date(a.fileUploadedAt).toDateString()}</td>
+</tr>`
+    )
+    .join("");
+
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: hrEmails,
+    subject: `${expiredApplicants.length} Resume(s) Expired This Week`,
+    html: buildCareerEmailHtml(
+      "Dear HR Team,",
+      `<p style="color: #001A32;
+font-size: 14px;
+margin-top: 0px;
+text-align: center;
+margin-bottom: 20px;
+font-style: normal;
+font-weight: 400;
+line-height: 22px;">
+The following applicants' resumes have passed the 6-month retention period and their applications have been marked "Resume Expired".
+</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e9ecef; border-radius: 8px; text-align: left; margin-bottom: 20px;">
+<thead>
+<tr>
+<th style="padding: 6px 10px; font-size: 13px; color: #17479E;">Name</th>
+<th style="padding: 6px 10px; font-size: 13px; color: #17479E;">Email</th>
+<th style="padding: 6px 10px; font-size: 13px; color: #17479E;">Resume Uploaded</th>
+</tr>
+</thead>
+<tbody>
+${rows}
+</tbody>
+</table>`
+    ),
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    console.log("Resume expiry HR digest email sent successfully");
+  } catch (err) {
+    console.error("Resume expiry HR digest email send failed:", err);
+  }
+};
+
+module.exports = {
+  sendOtpEmail,
+  newsLetterConfirmation,
+  enquiryMail,
+  careerMail,
+  sendMailToHRs,
+  sendPasswordResetEmail,
+  resumeExpiryWarningMail,
+  resumeExpiredMail,
+  resumeExpiryHRDigestMail,
+};
