@@ -448,7 +448,9 @@ class JobApplicationSubmissionController {
       // Build filter conditions
       const whereConditions = {}; // Main conditions for JobApplications
       const jobWhere = {};
-      const applicantWhere = {};
+      // Exclude applications whose applicant has no resume on file (never
+      // submitted one, or it expired) — not useful in this list either.
+      const applicantWhere = { file: { [Op.ne]: null } };
 
       if (status_id) {
         whereConditions.status_id = parseInt(status_id);
@@ -1269,7 +1271,9 @@ class JobApplicationSubmissionController {
 
       // Build filter conditions (simplified for export)
       const whereConditions = {};
-      const applicantWhere = {};
+      // Exclude applications whose applicant has no resume on file (never
+      // submitted one, or it expired) — not useful in this export.
+      const applicantWhere = { file: { [Op.ne]: null } };
 
       if (status_id) {
         whereConditions.status_id = parseInt(status_id);
