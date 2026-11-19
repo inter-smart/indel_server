@@ -1,23 +1,44 @@
 const nodemailer = require("nodemailer");
 
-const transporter = nodemailer.createTransport({
+const careerTransporter = nodemailer.createTransport({
   host: "smtp.office365.com", // your actual mail server
   port: 587, // try 587 for TLS, or 465 for SSL
   secure: false,
   auth: {
-    user: process.env.EMAIL_USER, // e.g. careers@indelmoney.co.in
-    pass: process.env.EMAIL_PASS, // your actual password
+    user: process.env.EMAIL_USER, // careers@indelmoney.net
+    pass: process.env.EMAIL_PASS,
   },
   tls: {
     ciphers: "SSLv3", // as per client team (but STARTTLS handles most cases)
   },
 });
 
-transporter.verify((error, success) => {
+careerTransporter.verify((error, success) => {
   if (error) {
-    console.error("SMTP Connection Error:", error);
+    console.error("SMTP Connection Error (career):", error);
   } else {
-    console.log("SMTP server is ready");
+    console.log("SMTP server is ready (career)");
+  }
+});
+
+const generalTransporter = nodemailer.createTransport({
+  host: "smtp.office365.com",
+  port: 587,
+  secure: false,
+  auth: {
+    user: process.env.GENERAL_EMAIL_USER, // hello@indelmoney.com
+    pass: process.env.GENERAL_EMAIL_PASS,
+  },
+  tls: {
+    ciphers: "SSLv3",
+  },
+});
+
+generalTransporter.verify((error, success) => {
+  if (error) {
+    console.error("SMTP Connection Error (general):", error);
+  } else {
+    console.log("SMTP server is ready (general)");
   }
 });
 
@@ -29,9 +50,9 @@ const sendOtpEmail = async (email, otp) => {
     text: `Your OTP is ${otp}. It is valid for 10 minutes.`,
   };
 
-  // await transporter.sendMail(mailOptions);
+  // await careerTransporter.sendMail(mailOptions);
   try {
-    await transporter.sendMail(mailOptions);
+    await careerTransporter.sendMail(mailOptions);
     console.log("Email sent successfully");
   } catch (err) {
     console.error("Send failed:", err);
@@ -40,7 +61,7 @@ const sendOtpEmail = async (email, otp) => {
 
 const newsLetterConfirmation = async (email) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: process.env.GENERAL_EMAIL_USER,
     to: email,
     subject: "Thank You for Subscribing to Indel Money’s Newsletter!",
     html: `<!DOCTYPE html>
@@ -302,9 +323,9 @@ alt="" width="11" height="11">
 </html>
 `,
   };
-  // await transporter.sendMail(mailOptions);
+  // await generalTransporter.sendMail(mailOptions);
   try {
-    await transporter.sendMail(mailOptions);
+    await generalTransporter.sendMail(mailOptions);
     console.log("Email sent successfully");
   } catch (err) {
     console.error("Send failed:", err);
@@ -313,7 +334,7 @@ alt="" width="11" height="11">
 
 const enquiryMail = async (email, name) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: process.env.GENERAL_EMAIL_USER,
     to: email,
     subject: "Thank You for Reaching Out to Indel Money!",
     html: `
@@ -578,7 +599,7 @@ alt="" width="11" height="11">
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await generalTransporter.sendMail(mailOptions);
     console.log("Email sent successfully");
   } catch (err) {
     console.error("Send failed:", err);
@@ -852,9 +873,9 @@ alt="" width="11" height="11">
 `,
   };
 
-  // await transporter.sendMail(mailOptions);
+  // await careerTransporter.sendMail(mailOptions);
   try {
-    await transporter.sendMail(mailOptions);
+    await careerTransporter.sendMail(mailOptions);
     console.log("Email sent successfully");
   } catch (err) {
     console.error("Send failed:", err);
@@ -1164,9 +1185,9 @@ alt="" width="11" height="11">
 `,
   };
 
-  // await transporter.sendMail(mailOptions);
+  // await careerTransporter.sendMail(mailOptions);
   try {
-    await transporter.sendMail(mailOptions);
+    await careerTransporter.sendMail(mailOptions);
     console.log("Email sent successfully");
   } catch (err) {
     console.error("Send failed:", err);
@@ -1175,7 +1196,7 @@ alt="" width="11" height="11">
 
 const sendPasswordResetEmail = async (email, otp, firstName) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: process.env.GENERAL_EMAIL_USER,
     to: email,
     subject: "Password Reset - Indel Money",
     html: `<!DOCTYPE html>
@@ -1475,7 +1496,7 @@ alt="" width="11" height="11">
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await generalTransporter.sendMail(mailOptions);
     console.log("Password reset email sent successfully");
   } catch (err) {
     console.error("Password reset email send failed:", err);
@@ -1598,7 +1619,7 @@ Indel Money
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await careerTransporter.sendMail(mailOptions);
     console.log("Resume expiry warning email sent successfully");
   } catch (err) {
     console.error("Resume expiry warning email send failed:", err);
@@ -1632,7 +1653,7 @@ Indel Money
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await careerTransporter.sendMail(mailOptions);
     console.log("Resume expired email sent successfully");
   } catch (err) {
     console.error("Resume expired email send failed:", err);
@@ -1682,7 +1703,7 @@ ${rows}
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await careerTransporter.sendMail(mailOptions);
     console.log("Resume expiry HR digest email sent successfully");
   } catch (err) {
     console.error("Resume expiry HR digest email send failed:", err);
