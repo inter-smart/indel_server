@@ -13,8 +13,8 @@ const transporter = nodemailer.createTransport({
   port: 587, // try 587 for TLS, or 465 for SSL
   secure: false,
   auth: {
-    user: process.env.EMAIL_USER, // e.g. careers@indelmoney.co.in
-    pass: process.env.EMAIL_PASS, // your actual password
+    user: process.env.GENERAL_EMAIL_USER, // hello@indelmoney.com
+    pass: process.env.GENERAL_EMAIL_PASS,
   },
   tls: {
     ciphers: "SSLv3", // as per client team (but STARTTLS handles most cases)
@@ -23,7 +23,7 @@ const transporter = nodemailer.createTransport({
 
 module.exports = async ({ emails, text, subject, html }) => {
   const mailOptions = {
-    from: `"Indel Money" <${process.env.EMAIL_USER}>`,
+    from: `"Indel Money" <${process.env.GENERAL_EMAIL_USER}>`,
     to: emails,
     text,
     subject,
