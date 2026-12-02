@@ -57,6 +57,7 @@ class FooterContentController {
       const oldBranchLocatorIconWeb = content.branch_locator_icon_web;
       const oldTollFreeIconMobile = content.toll_free_icon_mobile;
       const oldTollFreeIconWeb = content.toll_free_icon_web;
+      const oldDocument = content.document;
 
       if (req.files?.logo) {
         updateData.logo = `/uploads/footer-content/${req.files.logo[0].filename}`;
@@ -95,6 +96,14 @@ class FooterContentController {
         Logger.info(`Updated Toll Free Icon (Web) for FooterContent: ${updateData.toll_free_icon_web}`);
         if (oldTollFreeIconWeb) {
           await FooterContentController.deleteFile(oldTollFreeIconWeb);
+        }
+      }
+
+      if (req.files?.document) {
+        updateData.document = `/uploads/footer-content/${req.files.document[0].filename}`;
+        Logger.info(`Updated Document for FooterContent: ${updateData.document}`);
+        if (oldDocument) {
+          await FooterContentController.deleteFile(oldDocument);
         }
       }
 

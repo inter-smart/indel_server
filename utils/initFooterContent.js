@@ -27,6 +27,11 @@ const initFooterContent = async () => {
       toll_free_icon_mobile: null,
       toll_free_icon_web: null,
       social_media_text: "Follow Us on Social Media",
+      address_title_3: null,
+      address_third: null,
+      document: null,
+      grievance_phone: null,
+      grievance_email: null,
     });
   } catch (error) {
     console.error("Failed to initialize Footer content:", error.message);

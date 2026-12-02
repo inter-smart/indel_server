@@ -17,6 +17,10 @@ module.exports = (sequelize) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
+      address_title_3: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
       logo: {
         type: DataTypes.STRING,
         allowNull: true,
@@ -33,11 +37,23 @@ module.exports = (sequelize) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
+      address_third: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
       toll_free_num: {
         type: DataTypes.STRING,
         allowNull: true,
       },
       email: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      grievance_phone: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      grievance_email: {
         type: DataTypes.STRING,
         allowNull: true,
       },
@@ -85,6 +101,10 @@ module.exports = (sequelize) => {
         type: DataTypes.STRING,
         allowNull: true,
       },
+      document:{
+        type: DataTypes.STRING,
+        allowNull: true,
+      }
     },
     {
       tableName: "footer_content",
