@@ -1662,6 +1662,13 @@ const validateFooterContentUpdate = [
   // check("icon_section_link").optional().isURL().withMessage("Icon Section Link must be a valid URL"),
   check("icon_section_text").optional().notEmpty().withMessage("Icon Section Text cannot be empty"),
   check("social_media_text").optional().notEmpty().withMessage("Social Media Text cannot be empty"),
+  check("address_title_3").optional().notEmpty().withMessage("Address 3 title cannot be empty"),
+  check("address_third").optional().notEmpty().withMessage("Address (third) cannot be empty"),
+  check("grievance_phone")
+    .optional({ checkFalsy: true })
+    .matches(/^\+?[\d\s-]{8,20}$/)
+    .withMessage("Grievance phone number is invalid"),
+  check("grievance_email").optional({ checkFalsy: true }).isEmail().withMessage("Grievance email must be valid"),
 ];
 
 const validateSocialMediaIconsUpdate = [
