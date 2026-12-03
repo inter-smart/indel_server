@@ -3,6 +3,7 @@ const CacheService = require("../../services/cacheService");
 const CustomError = require("../../utils/customError");
 const Logger = require("../../services/logger");
 const axios = require("axios");
+const { Op } = require("sequelize");
 const { enquiryMail } = require("../../services/emailService");
 
 const ServiceEnquiries = models.ServiceEnquiries;
@@ -80,6 +81,68 @@ class ServiceEnquiriesController {
   }
   static async getAll(req, res, next) {
     try {
+      const { page, limit } = req.query;
+      const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+      const include = [
+        {
+          model: models.ServiceTypes,
+          as: "service_type",
+          attributes: ["id", "type_name"],
+        },
+      ];
+
+      // Paginated flow (admin list). Not cached: create/update/delete only invalidate the "ServiceEnquiries" key.
+      if (page || limit) {
+        const pageNum = Math.max(1, parseInt(page, 10) || 1);
+        const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+        const offset = (pageNum - 1) * limitNum;
+
+        const where = {};
+        if (search) {
+          where.email = { [Op.iLike]: `%${search}%` };
+        }
+
+        const { count, rows } = await ServiceEnquiries.findAndCountAll({
+          where,
+          include,
+          order: [["createdAt", "DESC"]],
+          limit: limitNum,
+          offset,
+          distinct: true,
+        });
+
+        const totalPages = Math.ceil(count / limitNum);
+        return res.json({
+          success: true,
+          data: rows,
+          total: count,
+          pagination: {
+            page: pageNum,
+            totalPages,
+            limit: limitNum,
+            offset,
+            hasNextPage: pageNum < totalPages,
+            hasPrevPage: pageNum > 1,
+          },
+        });
+      }
+
+      // Search by email: query directly, skip cache (arbitrary input would create unbounded cache keys)
+      if (search) {
+        const enquiries = await ServiceEnquiries.findAll({
+          where: { email: { [Op.iLike]: `%${search}%` } },
+          include: [
+            {
+              model: models.ServiceTypes,
+              as: "service_type",
+              attributes: ["id", "type_name"],
+            },
+          ],
+          order: [["createdAt", "DESC"]],
+        });
+        return res.json({ success: true, data: enquiries });
+      }
+
       const cacheKey = "ServiceEnquiries";
       const cachedData = await CacheService.get(cacheKey);
 
