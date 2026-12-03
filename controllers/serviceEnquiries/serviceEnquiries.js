@@ -68,7 +68,7 @@ class ServiceEnquiriesController {
 
 
 
-      enquiryMail(data.email, data.name)
+      enquiryMail(data.email, data.name, data.enquiry_type)
 
 
 

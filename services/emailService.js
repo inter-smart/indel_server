@@ -332,11 +332,19 @@ alt="" width="11" height="11">
   }
 };
 
-const enquiryMail = async (email, name) => {
+const ENQUIRY_FORM_LABELS = {
+  general: "Quick Enquiry",
+  gold_loan_calculator: "Gold Loan Calculator Enquiry",
+  emi_calculator: "EMI Calculator Enquiry",
+  contact: "Contact Us Enquiry",
+};
+
+const enquiryMail = async (email, name, enquiryType) => {
+  const formName = ENQUIRY_FORM_LABELS[enquiryType] || "Enquiry";
   const mailOptions = {
     from: process.env.GENERAL_EMAIL_USER,
     to: email,
-    subject: "Thank You for Reaching Out to Indel Money!",
+    subject: `Thank You for Your ${formName} – Indel Money`,
     html: `
 <!DOCTYPE html>
 <html>
@@ -399,6 +407,21 @@ text-align: center;
 line-height: 26px;">
 Hi ${name},
 </p>
+</td>
+</tr>
+<tr>
+<td style="padding: 0 73px 20px;">
+<table width="100%" border="0" cellpadding="0" cellspacing="0" style="background: #F2F6FC; border-left: 3px solid #17479E;">
+<tbody>
+<tr>
+<td style="padding: 12px 16px; text-align: center;">
+<p style="color: #001A32; font-size: 14px; font-weight: 400; margin: 0; line-height: 22px;">
+We've received your <strong style="color: #17479E;">${formName}</strong>.
+</p>
+</td>
+</tr>
+</tbody>
+</table>
 </td>
 </tr>
 <tr>
@@ -1614,7 +1637,7 @@ To keep your application active, please submit a fresh application with an updat
 Warm regards,<br>
 Team HR<br>
 Indel Money
-</p>`
+</p>`,
     ),
   };
 
@@ -1648,7 +1671,7 @@ If you are still interested, please submit a fresh application with an updated r
 Warm regards,<br>
 Team HR<br>
 Indel Money
-</p>`
+</p>`,
     ),
   };
 
@@ -1667,7 +1690,7 @@ const resumeExpiryHRDigestMail = async (hrEmails, expiredApplicants) => {
 <td style="padding: 6px 10px; border-bottom: 1px solid #e9ecef; font-size: 13px; color: #001A32;">${a.name || "-"}</td>
 <td style="padding: 6px 10px; border-bottom: 1px solid #e9ecef; font-size: 13px; color: #001A32;">${a.email}</td>
 <td style="padding: 6px 10px; border-bottom: 1px solid #e9ecef; font-size: 13px; color: #001A32;">${new Date(a.fileUploadedAt).toDateString()}</td>
-</tr>`
+</tr>`,
     )
     .join("");
 
@@ -1698,7 +1721,7 @@ The following applicants' resumes have passed the 6-month retention period and t
 <tbody>
 ${rows}
 </tbody>
-</table>`
+</table>`,
     ),
   };
 
