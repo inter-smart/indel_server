@@ -1761,6 +1761,21 @@ const formatValue = (value) => {
 
 const MAILER_IMG = "https://ux.intersmarthosting.in/Mailers/indelmoney/images";
 
+// Builds a public URL for a stored upload path (e.g. "uploads/job-applications/x.pdf").
+const buildFileUrl = (filePath) => {
+  const base = (process.env.BASE_URL || "").trim().replace(/\/+$/, "");
+  if (!base || !filePath) return null;
+  const cleanPath = String(filePath).replace(/\\/g, "/").replace(/^\/+/, "");
+  return `${base}/${cleanPath}`;
+};
+
+const isLinkValue = (value) => value && typeof value === "object" && typeof value.href === "string";
+
+const renderCellValue = (value) =>
+  isLinkValue(value)
+    ? `<a href="${escapeHtml(value.href)}" target="_blank" style="color: #17479E; text-decoration: underline; font-weight: 600;">${escapeHtml(value.text || value.href)}</a>`
+    : escapeHtml(formatValue(value));
+
 const renderRows = (rows) =>
   rows
     .filter(([, value]) => !isEmptyValue(value))
@@ -1768,7 +1783,7 @@ const renderRows = (rows) =>
       ([label, value]) => `
 <tr>
 <td style="padding: 10px 14px; border: 1px solid #DCE4F2; background: #F2F6FC; color: #17479E; font-size: 14px; font-weight: 600; width: 38%; vertical-align: top; line-height: 22px;">${escapeHtml(label)}</td>
-<td style="padding: 10px 14px; border: 1px solid #DCE4F2; background: #ffffff; color: #001A32; font-size: 14px; font-weight: 400; white-space: pre-wrap; word-break: break-word; line-height: 22px;">${escapeHtml(formatValue(value))}</td>
+<td style="padding: 10px 14px; border: 1px solid #DCE4F2; background: #ffffff; color: #001A32; font-size: 14px; font-weight: 400; white-space: pre-wrap; word-break: break-word; line-height: 22px;">${renderCellValue(value)}</td>
 </tr>`
     )
     .join("");
@@ -2050,7 +2065,39 @@ const adminNewsletterMail = async (email) => {
 };
 
 // Admin copy of careerMail (job application / general application)
+// Preferred locations/states/district live in join tables, so they are not on
+// the applicant row passed in — load them by applicant id.
+const loadApplicantPreferences = async (applicantId) => {
+  if (!applicantId) return {};
+  try {
+    const { models } = require("../models"); // lazy require avoids a circular import
+    const record = await models.Applicants.findByPk(applicantId, {
+      attributes: ["id"],
+      include: [
+        { model: models.CareerLocations, as: "preferredLocations", attributes: ["location_name"], through: { attributes: [] } },
+        { model: models.CareerStates, as: "preferredStates", attributes: ["state_name"], through: { attributes: [] } },
+        {
+          model: models.ApplicantDistricts,
+          as: "preferredDistricts",
+          include: [{ model: models.Districts, as: "district", attributes: ["district_name"] }],
+        },
+      ],
+    });
+    const join = (items, key) => (items || []).map((i) => i?.[key]).filter(Boolean).join(", ") || null;
+    return {
+      locations: join(record?.preferredLocations, "location_name"),
+      states: join(record?.preferredStates, "state_name"),
+      district: record?.preferredDistricts?.district?.district_name || null,
+    };
+  } catch (err) {
+    console.error("Failed to load applicant preferences for admin mail:", err);
+    return {};
+  }
+};
+
 const adminCareerMail = async (applicant, { applicationType = "Application", jobTitle, roleName } = {}) => {
+  const resumeUrl = buildFileUrl(applicant?.file);
+  const prefs = await loadApplicantPreferences(applicant?.id);
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: process.env.EMAIL_USER,
@@ -2065,12 +2112,22 @@ const adminCareerMail = async (applicant, { applicationType = "Application", job
       ["Phone", applicant?.phone],
       ["Age", applicant?.age],
       ["Current Location", applicant?.current_location],
+      ["Preferred Location(s)", prefs.locations],
+      ["Preferred State(s)", prefs.states],
+      ["Preferred District", prefs.district],
       ["Notice Period", applicant?.notice_period],
       ["Current Salary", applicant?.current_salary],
       ["Expected Salary", applicant?.expected_salary],
       ["Referred Employee Name", applicant?.referred_employee_name],
       ["Employee Referral Code", applicant?.employee_referral_code],
-      ["Resume", applicant?.file ? "Uploaded – view in admin panel" : null],
+      [
+        "Resume",
+        resumeUrl
+          ? { href: resumeUrl, text: "View Resume" }
+          : applicant?.file
+            ? "Uploaded – view in admin panel"
+            : null,
+      ],
       ["Applicant ID", applicant?.id],
     ]),
   };
