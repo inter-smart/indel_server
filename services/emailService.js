@@ -333,7 +333,7 @@ alt="" width="11" height="11">
 };
 
 const ENQUIRY_FORM_LABELS = {
-  general: "Quick Enquiry",
+  general: "General Enquiry",
   gold_loan_calculator: "Gold Loan Calculator Enquiry",
   emi_calculator: "EMI Calculator Enquiry",
   contact: "Contact Us Enquiry",
@@ -1733,7 +1733,360 @@ ${rows}
   }
 };
 
+// ---------------------------------------------------------------------------
+// Admin notification mails: sent to the same mailbox that sends the user mail
+// ---------------------------------------------------------------------------
+
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const toLabel = (key) =>
+  String(key)
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+const isEmptyValue = (value) =>
+  value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+
+const formatValue = (value) => {
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+};
+
+const MAILER_IMG = "https://ux.intersmarthosting.in/Mailers/indelmoney/images";
+
+const renderRows = (rows) =>
+  rows
+    .filter(([, value]) => !isEmptyValue(value))
+    .map(
+      ([label, value]) => `
+<tr>
+<td style="padding: 10px 14px; border: 1px solid #DCE4F2; background: #F2F6FC; color: #17479E; font-size: 14px; font-weight: 600; width: 38%; vertical-align: top; line-height: 22px;">${escapeHtml(label)}</td>
+<td style="padding: 10px 14px; border: 1px solid #DCE4F2; background: #ffffff; color: #001A32; font-size: 14px; font-weight: 400; white-space: pre-wrap; word-break: break-word; line-height: 22px;">${escapeHtml(formatValue(value))}</td>
+</tr>`
+    )
+    .join("");
+
+const renderDetailsTable = (rows) => `
+<table width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; font-family: Arial, Helvetica, sans-serif;">
+<tbody>
+${renderRows(rows)}
+</tbody>
+</table>`;
+
+/**
+ * Builds the admin notification HTML (same look as the client enquiryMail).
+ * @param {string} title - heading shown in the mail
+ * @param {Array<[string, any]>} rows - main detail rows (empty values are skipped)
+ * @param {Array<{title: string, rows: Array<[string, any]>}>} sections - optional extra sections
+ */
+const buildAdminDetailsHtml = (title, rows, sections = []) => {
+  // e.g. "4 December 2026, 10:47 AM"
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
+      .formatToParts(new Date())
+      .map(({ type, value }) => [type, value])
+  );
+  const submittedAt = `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute} ${String(parts.dayPeriod).toUpperCase()}`;
+  const allRows = [...rows, ["Submitted At (IST)", submittedAt]];
+
+  const sectionsHtml = sections
+    .filter((section) => section.rows.some(([, value]) => !isEmptyValue(value)))
+    .map(
+      (section) => `
+<tr>
+<td style="padding: 25px 40px 10px;">
+<p style="color: #17479E; margin: 0; font-size: 16px; font-weight: 500; text-align: left; line-height: 24px;">${escapeHtml(section.title)}</p>
+</td>
+</tr>
+<tr>
+<td style="padding: 0 40px;">
+${renderDetailsTable(section.rows)}
+</td>
+</tr>`
+    )
+    .join("");
+
+  return `
+<!DOCTYPE html>
+<html>
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(title)}</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+body,
+html {
+-webkit-text-size-adjust: 100%;
+-ms-text-size-adjust: 100%;
+}
+</style>
+</head>
+
+<body bgcolor="#fff" leftmargin="0" topmargin="0" marginwidth="0" marginheight="0" style="font-family: Arial, Helvetica, sans-serif;">
+<div style="margin:auto;padding: 45px; width:600px;background: #fff;box-shadow: 0 0 52.7px 0 rgba(0, 0, 0, 0.10);">
+<table width="600px" border="0" cellpadding="0" cellspacing="0" align="center" style="background: #fff;margin:auto;">
+<tbody>
+
+<tr>
+<td style="padding: 0px 60px 15px;">
+<div style="width: 95px;height:auto;display: block; margin: 0 auto;">
+<img src="${MAILER_IMG}/logomilr1.png" width="95" height="50" alt="Indel Money">
+</div>
+</td>
+</tr>
+<tr>
+<td style="width: 100%;">
+<img src="${MAILER_IMG}/line.png" width="100%" height="1" alt="">
+</td>
+</tr>
+
+<tr>
+<td style="padding: 25px 0 0;">
+<p style="color: #17479E; margin-bottom: 15px; margin-top: 0px; font-size: 18px; font-style: normal; font-weight: 500; text-align: center; line-height: 26px;">
+${escapeHtml(title)}
+</p>
+</td>
+</tr>
+<tr>
+<td style="padding: 0 73px 20px;">
+<table width="100%" border="0" cellpadding="0" cellspacing="0" style="background: #F2F6FC; border-left: 3px solid #17479E;">
+<tbody>
+<tr>
+<td style="padding: 12px 16px; text-align: center;">
+<p style="color: #001A32; font-size: 14px; font-weight: 400; margin: 0; line-height: 22px;">
+A new submission has been received from the website.<br>Details entered by the user are below.
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+
+<tr>
+<td style="padding: 0 40px;">
+${renderDetailsTable(allRows)}
+</td>
+</tr>
+${sectionsHtml}
+
+<tr>
+<td style="padding: 30px 0 0; width: 100%;">
+<img src="${MAILER_IMG}/line.png" width="100%" height="1" alt="">
+</td>
+</tr>
+<tr>
+<td>
+<table align="center" width="600" border="0" cellpadding="0" cellspacing="0">
+<tbody>
+<tr>
+<td>
+<p style="color: #17479E; font-size: 18px; font-style: normal; text-align: center; font-weight: 500; line-height: 26px;">Registered Office</p>
+</td>
+</tr>
+<tr>
+<td style="padding: 0 73px 0;">
+<p style="color: #001A32; font-size: 14px; margin-top: 0px; text-align: center; margin-bottom: 20px; font-style: normal; font-weight: 400; line-height: 26px;">
+Indel Money Limited Office No. 301, Floor No. 3,
+Sai Arcade,N S Road, Mulund, West Mumbai – 400
+080
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td style="margin: 0px; width:100%; padding: 0;">
+<table style="width: 55%;margin: auto;">
+<tbody>
+<tr>
+<td style="width: 35%;">
+<table>
+<tbody>
+<tr>
+<td style="width: 13px; text-align: right; padding: 0px;">
+<img src="${MAILER_IMG}/mail2.png" width="13" height="13" style="object-fit: contain; margin-top: 3px;" alt="">
+</td>
+<td style="padding-left: 15px; padding-right: 0px;">
+<a href="mailto:care@indelmoney.com" style="display: block;font-family: 'Open Sans', sans-serif; text-decoration: none; font-size: 14px; color: #444444; font-weight: 400; margin: 0px;">
+care@indelmoney.com
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+<td style="width: 35%;">
+<table>
+<tbody>
+<tr>
+<td style="width: 13px; padding: 0px;">
+<img src="${MAILER_IMG}/call2.png" width="13" height="13" style="object-fit: contain; margin-top: 3px;" alt="">
+</td>
+<td style="padding-left: 15px; padding-right: 0px;">
+<a href="tel:18004253990" style="display: block;font-family: 'Open Sans', sans-serif; text-decoration: none; font-size: 14px; color: #444444; font-weight: 400; margin: 0px;">
+1800 4253 990
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td style="text-align: center;">
+<p style="font-size: 14px; line-height: 1.5; font-weight: 400; text-align: center; color: #827C7C; margin: 20px 0 15px;">
+Follow Us on
+</p>
+</td>
+</tr>
+<tr>
+<td style="text-align: center;">
+<table border="0" cellpadding="0" cellspacing="0" style="padding: 0; width: 30%;margin: 0 auto; display: table">
+<tbody>
+<tr>
+<td><a href="" target="_blank" style="padding: 0 10px;width: 10px;text-decoration: none; display: inline-block;"><img src="${MAILER_IMG}/facebook.png" alt="" width="5" height="10"></a></td>
+<td><a href="" target="_blank" style="padding: 0 10px;width: 15px;text-decoration: none; display: inline-block"><img src="${MAILER_IMG}/youTube.png" alt="" width="15" height="10"></a></td>
+<td><a href="" target="_blank" style="padding: 0 10px;width: 18px;text-decoration: none; display: inline-block"><img src="${MAILER_IMG}/instagram.png" alt="" width="12" height="12"></a></td>
+<td><a href="" target="_blank" style="padding: 0 10px;width: 18px;text-decoration: none; display: inline-block"><img src="${MAILER_IMG}/linkedIn.png" alt="" width="11" height="11"></a></td>
+<td><a href="" target="_blank" style="padding: 0 10px;width: 21px;text-decoration: none; display: inline-block"><img src="${MAILER_IMG}/x.png" alt="" width="11" height="11"></a></td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+<tr>
+<td style="text-align: center; padding-top: 15px;">
+<p style="font-size: 12px; color: #827C7C; margin: 0;">This is an automated admin notification from the Indel Money website.</p>
+</td>
+</tr>
+
+</tbody>
+</table>
+</div>
+</body>
+
+</html>`;
+};
+
+
+// Admin copy of enquiryMail (General Enquiry, Gold Loan Calculator, EMI Calculator, Contact Us)
+const adminEnquiryMail = async (enquiry, serviceTypeName) => {
+  const formName = ENQUIRY_FORM_LABELS[enquiry.enquiry_type] || "Enquiry";
+  const details =
+    enquiry.enquiry_type_details && typeof enquiry.enquiry_type_details === "object"
+      ? Object.entries(enquiry.enquiry_type_details).map(([key, value]) => [toLabel(key), value])
+      : [];
+
+  const mailOptions = {
+    from: process.env.GENERAL_EMAIL_USER,
+    to: process.env.GENERAL_EMAIL_USER,
+    ...(enquiry.email ? { replyTo: enquiry.email } : {}),
+    subject: `New ${formName} – ${enquiry.name || ""} (${enquiry.phone || ""})`,
+    html: buildAdminDetailsHtml(
+      `New ${formName}`,
+      [
+        ["Enquiry Type", formName],
+        ["Name", enquiry.name],
+        ["Phone", enquiry.phone],
+        ["Email", enquiry.email],
+        ["City", enquiry.city],
+        ["Subject", enquiry.subject],
+        ["Service Type", serviceTypeName],
+        ["Message", enquiry.message],
+        ["Enquiry ID", enquiry.id],
+      ],
+      [{ title: "Calculator Details", rows: details }]
+    ),
+  };
+
+  try {
+    await generalTransporter.sendMail(mailOptions);
+    console.log("Admin enquiry email sent successfully");
+  } catch (err) {
+    console.error("Admin enquiry email send failed:", err);
+  }
+};
+
+// Admin copy of newsLetterConfirmation
+const adminNewsletterMail = async (email) => {
+  const mailOptions = {
+    from: process.env.GENERAL_EMAIL_USER,
+    to: process.env.GENERAL_EMAIL_USER,
+    replyTo: email,
+    subject: `New Newsletter Subscription – ${email}`,
+    html: buildAdminDetailsHtml("New Newsletter Subscription", [["Email", email]]),
+  };
+
+  try {
+    await generalTransporter.sendMail(mailOptions);
+    console.log("Admin newsletter email sent successfully");
+  } catch (err) {
+    console.error("Admin newsletter email send failed:", err);
+  }
+};
+
+// Admin copy of careerMail (job application / general application)
+const adminCareerMail = async (applicant, { applicationType = "Application", jobTitle, roleName } = {}) => {
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: process.env.EMAIL_USER,
+    ...(applicant?.email ? { replyTo: applicant.email } : {}),
+    subject: `New ${applicationType} – ${applicant?.name || ""}${jobTitle ? ` (${jobTitle})` : ""}`,
+    html: buildAdminDetailsHtml(`New ${applicationType}`, [
+      ["Application Type", applicationType],
+      ["Job Title", jobTitle],
+      ["Preferred Role", roleName],
+      ["Name", applicant?.name],
+      ["Email", applicant?.email],
+      ["Phone", applicant?.phone],
+      ["Age", applicant?.age],
+      ["Current Location", applicant?.current_location],
+      ["Notice Period", applicant?.notice_period],
+      ["Current Salary", applicant?.current_salary],
+      ["Expected Salary", applicant?.expected_salary],
+      ["Referred Employee Name", applicant?.referred_employee_name],
+      ["Employee Referral Code", applicant?.employee_referral_code],
+      ["Resume", applicant?.file ? "Uploaded – view in admin panel" : null],
+      ["Applicant ID", applicant?.id],
+    ]),
+  };
+
+  try {
+    await careerTransporter.sendMail(mailOptions);
+    console.log("Admin career email sent successfully");
+  } catch (err) {
+    console.error("Admin career email send failed:", err);
+  }
+};
+
 module.exports = {
+  adminEnquiryMail,
+  adminNewsletterMail,
+  adminCareerMail,
   sendOtpEmail,
   newsLetterConfirmation,
   enquiryMail,

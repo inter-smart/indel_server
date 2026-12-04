@@ -1,7 +1,7 @@
 const { default: axios } = require("axios");
 const { models } = require("../../models/index");
 const CacheService = require("../../services/cacheService");
-const { sendOtpEmail, careerMail } = require("../../services/emailService");
+const { sendOtpEmail, careerMail, adminCareerMail } = require("../../services/emailService");
 const CustomError = require("../../utils/customError");
 const crypto = require("crypto");
 const ExcelJS = require("exceljs");
@@ -380,6 +380,17 @@ class JobApplicationSubmissionController {
       const newApplication = await models.JobApplications.create(applicationData);
 
       careerMail(applicantRecord.email, applicantRecord.name);
+
+      // Admin notification with applicant details (fire-and-forget)
+      (async () => {
+        const job = job_application?.job_id
+          ? await models.CareerJobs.findByPk(job_application.job_id, { attributes: ["job_title"] })
+          : null;
+        await adminCareerMail(applicantRecord.toJSON?.() ?? applicantRecord, {
+          applicationType: "Job Application",
+          jobTitle: job?.job_title,
+        });
+      })().catch((err) => console.error("Admin career mail failed:", err));
       // Invalidate caches
       await Promise.all([CacheService.invalidate("applicants"), CacheService.invalidate("job_applications")]);
 
@@ -933,6 +944,12 @@ class JobApplicationSubmissionController {
       });
 
       careerMail(applicant.email, applicant.name);
+
+      // Admin notification with applicant details (fire-and-forget)
+      adminCareerMail(applicantRecord.toJSON?.() ?? applicantRecord, {
+        applicationType: "General Application",
+        roleName: general_application?.preferred_role_name || role?.role_name,
+      });
 
       // Invalidate caches
       await Promise.all([CacheService.invalidate("applicants"), CacheService.invalidate("general_applications")]);

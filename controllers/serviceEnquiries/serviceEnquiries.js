@@ -4,7 +4,7 @@ const CustomError = require("../../utils/customError");
 const Logger = require("../../services/logger");
 const axios = require("axios");
 const { Op } = require("sequelize");
-const { enquiryMail } = require("../../services/emailService");
+const { enquiryMail, adminEnquiryMail } = require("../../services/emailService");
 
 const ServiceEnquiries = models.ServiceEnquiries;
 
@@ -68,8 +68,17 @@ class ServiceEnquiriesController {
 
 
 
-      enquiryMail(data.email, data.name, data.enquiry_type)
+      if (data.email) {
+        enquiryMail(data.email, data.name, data.enquiry_type);
+      }
 
+      // Admin notification with all details entered by the user (fire-and-forget)
+      (async () => {
+        const serviceType = enquiry.service_types
+          ? await models.ServiceTypes.findByPk(enquiry.service_types, { attributes: ["type_name"] })
+          : null;
+        await adminEnquiryMail(enquiry.toJSON(), serviceType?.type_name);
+      })().catch((err) => Logger.error(`Admin enquiry mail failed: ${err.message || err}`));
 
 
       Logger.info("New Service Enquiry created");

@@ -1,6 +1,6 @@
 const { models } = require("../../models/index");
 const CacheService = require("../../services/cacheService");
-const { newsLetterConfirmation } = require("../../services/emailService");
+const { newsLetterConfirmation, adminNewsletterMail } = require("../../services/emailService");
 const CustomError = require("../../utils/customError");
 
 const NewsLetterSubs = models.NewsLetterSubs;
@@ -19,6 +19,7 @@ class NewsLetterSubsController {
         message: "Your enquiry already received"
       })}
       newsLetterConfirmation(updateData.email)
+      adminNewsletterMail(updateData.email)
       const log = await NewsLetterSubs.create(updateData);
       
       await CacheService.invalidate("NewsLetterSubss");
