@@ -27,6 +27,7 @@ module.exports = (sequelize) => {
           "kyc-policy",
           "methodology-and-valuation-of-gold-collateral",
           "contest",
+          "xmascontest",
         ),
         allowNull: true,
       },
