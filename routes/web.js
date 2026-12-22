@@ -25,7 +25,7 @@ router.get("/about", WebController.aboutData);
 router.get("/management", WebController.mangementData);
 router.get("/contacts", WebController.contactData);
 router.get("/history", WebController.historyData);
-router.get("/blogs", WebController.allBlogs);
+router.get("/indel-caress", WebController.allBlogs);
 router.get("/blogs-latest", WebController.blogDataLatest);
 router.get("/blogs/:slug", WebController.blogDetails);
 router.get("/csr", WebController.CsrData);

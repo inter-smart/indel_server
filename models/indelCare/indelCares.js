@@ -29,6 +29,10 @@ module.exports = (sequelize) => {
         type: DataTypes.DATEONLY,
         allowNull: true,
       },
+      link:{
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
       is_slider: {
         type: DataTypes.BOOLEAN,
         allowNull: false,
