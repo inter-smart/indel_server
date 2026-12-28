@@ -12,6 +12,8 @@ const GoldRateController = require("../controllers/general/goldRateController");
 const FaqController = require("../controllers/faqController");
 const CelebrationsWebController = require("../controllers/celebrations/celebrationsWebController");
 
+const authMiddleware = require("../middlewares/authMiddleware");
+
 const upload = createUploadMiddleware("job-applications");
 const uploadField = upload.single("file");
 
@@ -80,7 +82,11 @@ router.get("/career/resume", uploadField, JobApplicationsController.getAll);
 
 router.post("/careers/job_application", validateJobApplicationSubmission, uploadResume, JobApplicationSubmissionController.submitApplication);
 
-router.get("/careers/job_applications", JobApplicationSubmissionController.listApplications);
+router.get(
+  "/careers/job_applications",
+  authMiddleware(["admin", "hr", "hr-executive", "manager"]),
+  JobApplicationSubmissionController.listApplications,
+);
 router.get("/careers/export_job_applications", JobApplicationSubmissionController.exportApplicationsToExcel);
 router.get("/careers/export_general_applications", JobApplicationSubmissionController.exportGeneralApplicationsToExcel);
 

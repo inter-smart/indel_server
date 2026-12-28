@@ -4,6 +4,7 @@ const sequelize = require("./config/database");
 const apiRoutes = require("./routes/index");
 const translateMiddleware = require("./middlewares/translateMiddleware");
 const errorMiddleware = require("./middlewares/errorMiddleware");
+const authMiddleware = require("./middlewares/authMiddleware");
 const Logger = require("./services/logger");
 const path = require("path");
 const cors = require("cors");
@@ -86,6 +87,14 @@ app.use(express.json({ limit: "1mb" }));
 
 // Parse cookies — required for req.cookies.refreshToken in auth/refresh and auth/logout
 app.use(cookieParser());
+
+// Resumes contain applicant PII - only authenticated staff may fetch them.
+// Must be registered before the public /uploads mount below.
+app.use(
+  "/uploads/job-applications",
+  authMiddleware(["admin", "hr", "hr-executive", "manager"]),
+  express.static(path.join(__dirname, "uploads", "job-applications")),
+);
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
