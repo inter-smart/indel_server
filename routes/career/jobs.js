@@ -5,14 +5,17 @@ const { validateJobs, validateJobsUpdate } = require("../../utils/validator");
 const validateMiddleware = require("../../middlewares/validateMiddleware");
 const JobsController = require("../../controllers/career/jobsController");
 
+// Job list and detail are public (website). Export and reorder are admin actions.
+const staffOnly = authMiddleware(["admin", "hr", "hr-executive", "hr_assistant", "manager"]);
+
 router.get("/dropdowns", JobsController.getDropdowns);
 router.get("/", JobsController.getAll);
 router.get("/filtered", JobsController.getAllFiltered);
-router.get("/export", JobsController.exportAllJobs);
+router.get("/export", staffOnly, JobsController.exportAllJobs);
 router.get("/:id", JobsController.getById);
 router.get("/:id/dropdowns", JobsController.getJobDropdowns);
 router.get("/:id/locations/by_state", JobsController.getJobLocationsByState);
-router.put("/order", JobsController.updateOrder);
+router.put("/order", staffOnly, JobsController.updateOrder);
 
 router.use(authMiddleware(["admin", "hr", "hr_assistant", "manager"])); // Protect routes for
 router.post("/", validateJobs, validateMiddleware, JobsController.create);

@@ -4,7 +4,7 @@ const sequelize = require("./config/database");
 const apiRoutes = require("./routes/index");
 const translateMiddleware = require("./middlewares/translateMiddleware");
 const errorMiddleware = require("./middlewares/errorMiddleware");
-const authMiddleware = require("./middlewares/authMiddleware");
+const resumeAccessMiddleware = require("./middlewares/resumeAccessMiddleware");
 const Logger = require("./services/logger");
 const path = require("path");
 const cors = require("cors");
@@ -89,14 +89,21 @@ app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
 // Resumes contain applicant PII - only authenticated staff may fetch them.
-// Must be registered before the public /uploads mount below.
-app.use(
-  "/uploads/job-applications",
-  authMiddleware(["admin", "hr", "hr-executive", "manager"]),
-  express.static(path.join(__dirname, "uploads", "job-applications")),
-);
+// express.static decodes and normalises the path before reading the file, so the
+// check must do the same. Matching the raw URL lets "//", "./", "%6A" or ".." through.
+const PRIVATE_UPLOADS = /^\/+(job-applications|archived-resumes)(\/|$)/i;
 
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+const protectResumes = (req, res, next) => {
+  let filePath;
+  try {
+    filePath = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, "/"));
+  } catch {
+    return res.status(400).end();
+  }
+  return PRIVATE_UPLOADS.test(filePath) ? resumeAccessMiddleware(req, res, next) : next();
+};
+
+app.use("/uploads", protectResumes, express.static(path.join(__dirname, "uploads")));
 
 app.use(
   session({

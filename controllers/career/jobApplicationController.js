@@ -8,6 +8,22 @@ const ExcelJS = require("exceljs");
 const { Op } = require("sequelize");
 const dayjs = require("dayjs");
 const capitalizeFirstLetter = require("../../utils/helperFunctions");
+// Resume files need a staff login, which a link opened from Excel cannot send.
+// Link to the applicant's profile in the admin instead. The admin calls the export
+// cross-origin, so its address is the request's Origin unless ADMIN_URL is set.
+const setResumeCell = (req, cell, applicant) => {
+  const adminUrl = (process.env.ADMIN_URL || req.get("origin") || "").trim().replace(/\/+$/, "");
+  if (!adminUrl) {
+    cell.value = "View in admin panel";
+    return;
+  }
+  cell.value = {
+    text: `View profile – ${applicant.name}`,
+    hyperlink: `${adminUrl}/career/candidate-profile/${applicant.id}`,
+  };
+  cell.font = { color: { argb: "FF0000FF" }, underline: true };
+};
+
 class JobApplicationSubmissionController {
   // Generate and send OTP
   static async sendOtp(req, res, next) {
@@ -1528,21 +1544,7 @@ class JobApplicationSubmissionController {
         if (plain.applicant?.file) {
           const resumeCell = row.getCell("resume");
 
-          // Construct the full URL for the resume
-          const baseUrl = process.env.BASE_URL;
-          const resumeUrl = `${baseUrl}/${plain.applicant.file}`;
-
-          // Add hyperlink
-          resumeCell.value = {
-            text: `Resume_${plain.applicant.name}_${plain.id}`,
-            hyperlink: resumeUrl,
-          };
-
-          // Style the hyperlink
-          resumeCell.font = {
-            color: { argb: "FF0000FF" },
-            underline: true,
-          };
+          setResumeCell(req, resumeCell, plain.applicant);
         }
       });
 
@@ -1792,21 +1794,7 @@ class JobApplicationSubmissionController {
         if (plain.applicant?.file) {
           const resumeCell = row.getCell("resume");
 
-          // Construct the full URL for the resume
-          const baseUrl = process.env.BASE_URL || req.protocol + "://" + req.get("host");
-          const resumeUrl = `${baseUrl}/${plain.applicant.file}`;
-
-          // Add hyperlink
-          resumeCell.value = {
-            text: `Resume_${plain.applicant.name}_${plain.id}`,
-            hyperlink: resumeUrl,
-          };
-
-          // Style the hyperlink
-          resumeCell.font = {
-            color: { argb: "FF0000FF" },
-            underline: true,
-          };
+          setResumeCell(req, resumeCell, plain.applicant);
         }
       });
 

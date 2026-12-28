@@ -1761,14 +1761,6 @@ const formatValue = (value) => {
 
 const MAILER_IMG = "https://ux.intersmarthosting.in/Mailers/indelmoney/images";
 
-// Builds a public URL for a stored upload path (e.g. "uploads/job-applications/x.pdf").
-const buildFileUrl = (filePath) => {
-  const base = (process.env.BASE_URL || "").trim().replace(/\/+$/, "");
-  if (!base || !filePath) return null;
-  const cleanPath = String(filePath).replace(/\\/g, "/").replace(/^\/+/, "");
-  return `${base}/${cleanPath}`;
-};
-
 const isLinkValue = (value) => value && typeof value === "object" && typeof value.href === "string";
 
 const renderCellValue = (value) =>
@@ -2096,7 +2088,6 @@ const loadApplicantPreferences = async (applicantId) => {
 };
 
 const adminCareerMail = async (applicant, { applicationType = "Application", jobTitle, roleName } = {}) => {
-  const resumeUrl = buildFileUrl(applicant?.file);
   const prefs = await loadApplicantPreferences(applicant?.id);
   const mailOptions = {
     from: process.env.EMAIL_USER,
@@ -2120,14 +2111,8 @@ const adminCareerMail = async (applicant, { applicationType = "Application", job
       ["Expected Salary", applicant?.expected_salary],
       ["Referred Employee Name", applicant?.referred_employee_name],
       ["Employee Referral Code", applicant?.employee_referral_code],
-      [
-        "Resume",
-        resumeUrl
-          ? { href: resumeUrl, text: "View Resume" }
-          : applicant?.file
-            ? "Uploaded – view in admin panel"
-            : null,
-      ],
+      // No direct link: resume files require a staff login.
+      ["Resume", applicant?.file ? "Uploaded – view in admin panel" : null],
       ["Applicant ID", applicant?.id],
     ]),
   };

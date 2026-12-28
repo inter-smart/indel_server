@@ -19,6 +19,11 @@ const authMiddleware = (roles = []) => {
 
       next();
     } catch (error) {
+      // jsonwebtoken errors carry no status; without this they would surface as 500
+      // and the client would not try to refresh the token.
+      if (["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(error.name)) {
+        return next(new CustomError(error.message, 401));
+      }
       next(error);
     }
   };

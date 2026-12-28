@@ -17,6 +17,9 @@ const authMiddleware = require("../middlewares/authMiddleware");
 const upload = createUploadMiddleware("job-applications");
 const uploadField = upload.single("file");
 
+// Applicant data contains PII - staff only.
+const staffOnly = authMiddleware(["admin", "hr", "hr-executive", "manager"]);
+
 router.get("/meta", MetaDataController.getMetaData);
 router.get("/gold-rate", GoldRateController.fetchGoldRate);
 router.get("/faq", FaqController.getFaqData);
@@ -78,17 +81,13 @@ router.get("/branch-locator", WebController.branchLocator);
 router.get("/ncd-forms", WebController.getNcdPageData);
 
 router.post("/career/resume", uploadField, JobApplicationsController.create);
-router.get("/career/resume", uploadField, JobApplicationsController.getAll);
+router.get("/career/resume", staffOnly, JobApplicationsController.getAll);
 
 router.post("/careers/job_application", validateJobApplicationSubmission, uploadResume, JobApplicationSubmissionController.submitApplication);
 
-router.get(
-  "/careers/job_applications",
-  authMiddleware(["admin", "hr", "hr-executive", "manager"]),
-  JobApplicationSubmissionController.listApplications,
-);
-router.get("/careers/export_job_applications", JobApplicationSubmissionController.exportApplicationsToExcel);
-router.get("/careers/export_general_applications", JobApplicationSubmissionController.exportGeneralApplicationsToExcel);
+router.get("/careers/job_applications", staffOnly, JobApplicationSubmissionController.listApplications);
+router.get("/careers/export_job_applications", staffOnly, JobApplicationSubmissionController.exportApplicationsToExcel);
+router.get("/careers/export_general_applications", staffOnly, JobApplicationSubmissionController.exportGeneralApplicationsToExcel);
 
 router.post(
   "/careers/general_application",
@@ -97,10 +96,10 @@ router.post(
   JobApplicationSubmissionController.submitGeneralApplication,
 );
 
-router.get("/careers/general_applications", JobApplicationSubmissionController.listGeneralApplications);
+router.get("/careers/general_applications", staffOnly, JobApplicationSubmissionController.listGeneralApplications);
 router.post("/careers/send-otp", JobApplicationSubmissionController.sendOtp);
 router.post("/careers/verify-otp", JobApplicationSubmissionController.verifyOtp);
-router.post("/careers/job-applications/:id/status", JobApplicationSubmissionController.changeStatus);
-router.post("/careers/general-applications/:id/status", JobApplicationSubmissionController.changeStatusGeneral);
+router.post("/careers/job-applications/:id/status", staffOnly, JobApplicationSubmissionController.changeStatus);
+router.post("/careers/general-applications/:id/status", staffOnly, JobApplicationSubmissionController.changeStatusGeneral);
 
 module.exports = router;
