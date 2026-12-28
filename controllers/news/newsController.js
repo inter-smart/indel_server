@@ -78,7 +78,8 @@ class NewsController {
       });
       const emailList = subscribedEmails.map((sub) => sub.email).filter(Boolean);
 
-      const newsUrl = `${process.env.FRONTEND_URL}/news/page/${news.id}`;
+      const baseUrl = (process.env.FRONTEND_URL || "").trim().replace(/\/+$/, "");
+      const newsUrl = `${baseUrl}/news/${encodeURIComponent(news.slug)}`;
       const batchSize = 500;
       const batches = [];
 
