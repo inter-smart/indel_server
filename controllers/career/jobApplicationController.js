@@ -21,13 +21,22 @@ const JOB_APPLICATION_SORT_COLUMNS = {
   application_date: '"JobApplications"."application_date"',
 };
 
+const GENERAL_APPLICATION_SORT_COLUMNS = {
+  applicant_name: relatedValue('a."name"', '"applicants" a', 'a."id" = "GeneralApplications"."applicant_id"'),
+  applicant_email: relatedValue('a."email"', '"applicants" a', 'a."id" = "GeneralApplications"."applicant_id"'),
+  job_title: 'LOWER("GeneralApplications"."preferred_role_name")',
+  role: relatedValue('r."role_name"', '"roles" r', 'r."id" = "GeneralApplications"."role_id"'),
+  status: relatedValue('s."status_name"', '"application_statuses" s', 's."id" = "GeneralApplications"."status_id"'),
+  application_date: '"GeneralApplications"."application_date"',
+};
+
 // Only whitelisted keys reach the SQL. Defaults to newest first; id keeps the
 // order stable across pages when values are equal.
-const getJobApplicationOrder = (sortBy, sortDir) => {
-  const key = Object.prototype.hasOwnProperty.call(JOB_APPLICATION_SORT_COLUMNS, sortBy) ? sortBy : "application_date";
+const getApplicationOrder = (columns, sortBy, sortDir) => {
+  const key = Object.prototype.hasOwnProperty.call(columns, sortBy) ? sortBy : "application_date";
   const direction = String(sortDir).toLowerCase() === "asc" ? "ASC" : "DESC";
   return [
-    [Sequelize.literal(JOB_APPLICATION_SORT_COLUMNS[key]), direction],
+    [Sequelize.literal(columns[key]), direction],
     ["id", direction],
   ];
 };
@@ -647,7 +656,7 @@ class JobApplicationSubmissionController {
       const { rows: applications, count: total } = await models.JobApplications.findAndCountAll({
         where: whereConditions,
         include: includeArray,
-        order: getJobApplicationOrder(sort_by, sort_dir),
+        order: getApplicationOrder(JOB_APPLICATION_SORT_COLUMNS, sort_by, sort_dir),
         limit: parsedLimit,
         offset: parsedOffset,
         distinct: true, // Required to count correctly when there are many-to-many or hasMany joins, otherwise join rows get double-counted
@@ -1018,6 +1027,8 @@ class JobApplicationSubmissionController {
         to_date,
         limit = "10",
         offset = "0",
+        sort_by,
+        sort_dir,
       } = req.query;
 
       const parsedLimit = Math.max(1, parseInt(limit, 10) || 10); // Ensure limit >= 1
@@ -1026,7 +1037,7 @@ class JobApplicationSubmissionController {
       // Build cache key based on query parameters
       const cacheKey = `general_applications_all_${role_id || "all"}_${location_id || "all"}_${status_id || "all"}_${
         applicant_location_id || "all"
-      }_${applicant_state_id || "all"}_${parsedLimit}_${parsedOffset}`;
+      }_${applicant_state_id || "all"}_${parsedLimit}_${parsedOffset}_${sort_by || "default"}_${sort_dir || "default"}`;
       const cachedData = await CacheService.get(cacheKey);
 
       // if (cachedData) {
@@ -1151,7 +1162,7 @@ class JobApplicationSubmissionController {
             attributes: ["id", "status_name"],
           },
         ],
-        order: [["application_date", "DESC"]],
+        order: getApplicationOrder(GENERAL_APPLICATION_SORT_COLUMNS, sort_by, sort_dir),
         limit: parsedLimit,
         offset: parsedOffset,
         distinct: true, // Add distinct to handle potential duplicates from joins
