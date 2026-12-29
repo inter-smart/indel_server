@@ -5,9 +5,33 @@ const { sendOtpEmail, careerMail, adminCareerMail } = require("../../services/em
 const CustomError = require("../../utils/customError");
 const crypto = require("crypto");
 const ExcelJS = require("exceljs");
-const { Op } = require("sequelize");
+const { Op, Sequelize } = require("sequelize");
 const dayjs = require("dayjs");
 const capitalizeFirstLetter = require("../../utils/helperFunctions");
+// Sortable columns of the job applications list. Related values are read through
+// correlated subqueries: ordering by an included model is applied only after
+// LIMIT, which would sort just the current page.
+const relatedValue = (select, from, where) => `LOWER((SELECT ${select} FROM ${from} WHERE ${where}))`;
+const JOB_APPLICATION_SORT_COLUMNS = {
+  applicant_name: relatedValue('a."name"', '"applicants" a', 'a."id" = "JobApplications"."applicant_id"'),
+  applicant_email: relatedValue('a."email"', '"applicants" a', 'a."id" = "JobApplications"."applicant_id"'),
+  job_title: relatedValue('j."job_title"', '"jobs" j', 'j."id" = "JobApplications"."job_id"'),
+  role: relatedValue('r."role_name"', '"jobs" j JOIN "roles" r ON r."id" = j."role_id"', 'j."id" = "JobApplications"."job_id"'),
+  status: relatedValue('s."status_name"', '"application_statuses" s', 's."id" = "JobApplications"."status_id"'),
+  application_date: '"JobApplications"."application_date"',
+};
+
+// Only whitelisted keys reach the SQL. Defaults to newest first; id keeps the
+// order stable across pages when values are equal.
+const getJobApplicationOrder = (sortBy, sortDir) => {
+  const key = Object.prototype.hasOwnProperty.call(JOB_APPLICATION_SORT_COLUMNS, sortBy) ? sortBy : "application_date";
+  const direction = String(sortDir).toLowerCase() === "asc" ? "ASC" : "DESC";
+  return [
+    [Sequelize.literal(JOB_APPLICATION_SORT_COLUMNS[key]), direction],
+    ["id", direction],
+  ];
+};
+
 // Resume files need a staff login, which a link opened from Excel cannot send.
 // Link to the applicant's profile in the admin instead. The admin calls the export
 // cross-origin, so its address is the request's Origin unless ADMIN_URL is set.
@@ -454,6 +478,8 @@ class JobApplicationSubmissionController {
         offset = "0",
         from_date,
         to_date,
+        sort_by,
+        sort_dir,
       } = req.query;
 
       const parsedLimit = Math.max(1, parseInt(limit, 10) || 10); // Ensure limit >= 1
@@ -462,7 +488,7 @@ class JobApplicationSubmissionController {
       // Build cache key based on query parameters
       const cacheKey = `job_applications_all_${role_id || "all"}_${location_id || "all"}_${state_id || "all"}_${status_id || "all"}_${
         applicant_location_id || "all"
-      }_${applicant_state_id || "all"}_${parsedLimit}_${parsedOffset}`;
+      }_${applicant_state_id || "all"}_${parsedLimit}_${parsedOffset}_${sort_by || "default"}_${sort_dir || "default"}`;
       const cachedData = await CacheService.get(cacheKey);
 
       // if (cachedData) {
@@ -621,7 +647,7 @@ class JobApplicationSubmissionController {
       const { rows: applications, count: total } = await models.JobApplications.findAndCountAll({
         where: whereConditions,
         include: includeArray,
-        order: [["application_date", "DESC"]],
+        order: getJobApplicationOrder(sort_by, sort_dir),
         limit: parsedLimit,
         offset: parsedOffset,
         distinct: true, // Required to count correctly when there are many-to-many or hasMany joins, otherwise join rows get double-counted
