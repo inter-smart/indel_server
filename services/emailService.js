@@ -1217,7 +1217,7 @@ alt="" width="11" height="11">
   }
 };
 
-const sendPasswordResetEmail = async (email, otp, firstName) => {
+const sendPasswordResetEmail = async (email, otp, firstName, intro = "We received a request to reset your password for your Indel Money account.") => {
   const mailOptions = {
     from: process.env.GENERAL_EMAIL_USER,
     to: email,
@@ -1295,7 +1295,7 @@ margin-bottom: 20px;
 font-style: normal;
 font-weight: 400;
 line-height: 22px;">
-We received a request to reset your password for your Indel Money account.
+${intro}
 </p>
 <p style="color: #001A32;
 font-size: 14px;
@@ -1521,8 +1521,10 @@ alt="" width="11" height="11">
   try {
     await generalTransporter.sendMail(mailOptions);
     console.log("Password reset email sent successfully");
+    return true;
   } catch (err) {
     console.error("Password reset email send failed:", err);
+    return false;
   }
 };
 

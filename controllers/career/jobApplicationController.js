@@ -57,12 +57,15 @@ const setResumeCell = (req, cell, applicant) => {
   cell.font = { color: { argb: "FF0000FF" }, underline: true };
 };
 
+// The otps table is shared with admin password approval, whose keys are not email addresses
+const isEmailAddress = (value) => typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
 class JobApplicationSubmissionController {
   // Generate and send OTP
   static async sendOtp(req, res, next) {
     try {
       const { email } = req.body;
-      if (!email) throw new CustomError("Email is required", 400);
+      if (!isEmailAddress(email)) throw new CustomError("A valid email is required", 400);
 
       // Generate 6-digit OTP
       const otp = crypto.randomInt(100000, 999999).toString();
@@ -87,7 +90,7 @@ class JobApplicationSubmissionController {
   static async verifyOtp(req, res, next) {
     try {
       const { email, otp } = req.body;
-      if (!email || !otp) throw new CustomError("Email and OTP are required", 400);
+      if (!isEmailAddress(email) || !otp) throw new CustomError("A valid email and OTP are required", 400);
 
       const otpRecord = await models.Otp.findOne({ where: { email, otp } });
       if (!otpRecord) throw new CustomError("Invalid OTP", 400);

@@ -159,6 +159,11 @@ class UsersController {
         if (req.body[key] !== undefined) updateData[key] = req.body[key];
       }
 
+      // Admin passwords need OTP approval, which only the profile and reset flows do
+      if (req.body.password && targetUser.role === "admin") {
+        throw new CustomError("Change an admin password from Profile or Forgot Password", 400);
+      }
+
       if (req.body.password) {
         updateData.password = await bcrypt.hash(req.body.password, 10);
       }

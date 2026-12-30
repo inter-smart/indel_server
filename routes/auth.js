@@ -27,6 +27,7 @@ router.post("/resend-otp", validateResendOtp, validateMiddleware, AuthController
 // User profile routes (authenticated)
 router.get("/profile", authMiddleware(), AuthController.getCurrentUserProfile);
 router.put("/profile", authMiddleware(), validateCurrentUserProfile, validateMiddleware, AuthController.updateCurrentUserProfile);
+router.post("/change-password/request-otp", authMiddleware(), AuthController.requestChangePasswordOtp);
 router.put("/change-password", authMiddleware(), validateCurrentUserPassword, validateMiddleware, AuthController.changeCurrentUserPassword);
 
 module.exports = router;

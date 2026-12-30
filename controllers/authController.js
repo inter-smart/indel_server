@@ -3,12 +3,11 @@ const jwt = require("jsonwebtoken");
 const { models } = require("../models/index");
 const { Op } = require("sequelize");
 const CustomError = require("../utils/customError");
-const { sendPasswordResetEmail } = require("../services/emailService");
+const adminPasswordOtp = require("../utils/adminPasswordOtp");
 const { generateAccessToken, generateRefreshToken, hashToken } = require("../utils/tokenService");
 const { formatDateTime, formatDuration } = require("../utils/logFormat");
 
 const User = models.User;
-const Otp = models.Otp;
 const RefreshToken = models.RefreshToken;
 
 const REFRESH_TOKEN_EXPIRY_MS = Number(process.env.REFRESH_TOKEN_EXPIRY_MS) || 30 * 24 * 60 * 60 * 1000;
@@ -51,6 +50,24 @@ const issueRefreshToken = async (userId, req) => {
   );
 
   return rawToken;
+};
+
+// Only admins may reset their password themselves
+const findResettableAdmin = async (email) => {
+  const user = await User.findOne({
+    where: { email },
+    attributes: ["id", "username", "email", "role"],
+  });
+
+  if (!user) {
+    throw new CustomError("No account found with this email address", 404);
+  }
+
+  if (user.role !== "admin") {
+    throw new CustomError("Password reset for accounts must be requested through your system administrator", 403);
+  }
+
+  return user;
 };
 
 class AuthController {
@@ -293,44 +310,14 @@ class AuthController {
         throw new CustomError("Email is required", 400);
       }
 
-      // Check if user exists
-      const user = await User.findOne({
-        where: { email },
-        attributes: ["id", "email", "firstName", "lastName"],
-      });
+      const user = await findResettableAdmin(email);
 
-      if (!user) {
-        throw new CustomError("No account found with this email address", 404);
-      }
-
-      if (user.role !== "admin") {
-        throw new CustomError("Password reset for accounts must be requested through your system administrator", 403);
-      }
-
-      // Generate 6-digit OTP
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-      // Set expiration time (10 minutes from now)
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-      // Delete any existing OTPs for this email
-      await Otp.destroy({
-        where: { email },
-      });
-
-      // Save new OTP
-      await Otp.create({
-        email,
-        otp,
-        expires_at: expiresAt,
-      });
-
-      // Send password reset email
-      await sendPasswordResetEmail(email, otp, user.firstName || "User");
+      // The OTP goes to the approver, not to the entered address
+      await adminPasswordOtp.send(user);
 
       res.json({
         success: true,
-        message: "Password reset OTP sent to your email address",
+        message: "Password reset OTP sent to the authorised approver",
       });
     } catch (error) {
       next(error);
@@ -350,31 +337,9 @@ class AuthController {
         throw new CustomError("Password must be at least 6 characters long", 400);
       }
 
-      // Find the OTP record
-      const otpRecord = await Otp.findOne({
-        where: { email, otp },
-        order: [["created_at", "DESC"]],
-      });
+      const user = await findResettableAdmin(email);
 
-      if (!otpRecord) {
-        throw new CustomError("Invalid OTP", 400);
-      }
-
-      // Check if OTP is expired
-      if (new Date() > otpRecord.expires_at) {
-        await Otp.destroy({ where: { id: otpRecord.id } });
-        throw new CustomError("OTP has expired. Please request a new one", 400);
-      }
-
-      // Find user
-      const user = await User.findOne({
-        where: { email },
-        attributes: ["id", "email"],
-      });
-
-      if (!user) {
-        throw new CustomError("User not found", 404);
-      }
+      await adminPasswordOtp.verify(user, otp);
 
       // Hash new password
       const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -383,7 +348,7 @@ class AuthController {
       await user.update({ password: hashedPassword });
 
       // Delete the used OTP
-      await Otp.destroy({ where: { id: otpRecord.id } });
+      await adminPasswordOtp.consume(user);
 
       res.json({
         success: true,
@@ -402,40 +367,50 @@ class AuthController {
         throw new CustomError("Email is required", 400);
       }
 
-      // Check if user exists
-      const user = await User.findOne({
-        where: { email },
-        attributes: ["id", "email", "firstName", "lastName"],
-      });
+      const user = await findResettableAdmin(email);
 
-      if (!user) {
-        throw new CustomError("No account found with this email address", 404);
-      }
-
-      // Generate new 6-digit OTP
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-      // Set expiration time (10 minutes from now)
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-      // Delete any existing OTPs for this email
-      await Otp.destroy({
-        where: { email },
-      });
-
-      // Save new OTP
-      await Otp.create({
-        email,
-        otp,
-        expires_at: expiresAt,
-      });
-
-      // Send password reset email
-      await sendPasswordResetEmail(email, otp, user.firstName || "User");
+      await adminPasswordOtp.send(user);
 
       res.json({
         success: true,
-        message: "New OTP sent to your email address",
+        message: "New OTP sent to the authorised approver",
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Send the approval OTP for a logged-in admin's password change
+  static async requestChangePasswordOtp(req, res, next) {
+    try {
+      const { currentPassword } = req.body;
+
+      if (!currentPassword) {
+        throw new CustomError("Current password is required", 400);
+      }
+
+      const user = await User.findOne({
+        where: { id: req.user.id },
+        attributes: ["id", "username", "password", "role"],
+      });
+
+      if (!user) {
+        throw new CustomError("User not found", 404);
+      }
+
+      if (user.role !== "admin") {
+        throw new CustomError("OTP approval is only required for admin accounts", 400);
+      }
+
+      if (!(await bcrypt.compare(currentPassword, user.password))) {
+        throw new CustomError("Current password is incorrect", 400);
+      }
+
+      await adminPasswordOtp.send(user);
+
+      res.json({
+        success: true,
+        message: "OTP sent to the authorised approver",
       });
     } catch (error) {
       next(error);
@@ -544,7 +519,7 @@ class AuthController {
     try {
       // Get user ID from token
       const userId = req.user.id;
-      const { currentPassword, newPassword, confirmPassword } = req.body;
+      const { currentPassword, newPassword, confirmPassword, otp } = req.body;
 
       if (!userId) {
         throw new CustomError("User not authenticated", 401);
@@ -565,7 +540,7 @@ class AuthController {
       // Check if user exists
       const user = await User.findOne({
         where: { id: userId },
-        attributes: ["id", "username", "email", "password"],
+        attributes: ["id", "username", "email", "password", "role"],
       });
 
       if (!user) {
@@ -577,11 +552,23 @@ class AuthController {
         throw new CustomError("Current password is incorrect", 400);
       }
 
+      const isAdmin = user.role === "admin";
+      if (isAdmin) {
+        if (!otp) {
+          throw new CustomError("OTP is required to change an admin password", 400);
+        }
+        await adminPasswordOtp.verify(user, otp);
+      }
+
       // Hash new password
       const hashedPassword = await bcrypt.hash(newPassword, 10);
 
       // Update user password
       await user.update({ password: hashedPassword });
+
+      if (isAdmin) {
+        await adminPasswordOtp.consume(user);
+      }
 
       res.json({
         success: true,

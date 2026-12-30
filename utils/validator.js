@@ -215,6 +215,7 @@ const validateCurrentUserProfile = [
 ];
 
 const validateCurrentUserPassword = [
+  check("otp").optional().isLength({ min: 6, max: 6 }).withMessage("OTP must be exactly 6 digits").isNumeric().withMessage("OTP must contain only numbers"),
   check("currentPassword").notEmpty().withMessage("Current password is required"),
   check("newPassword")
     .notEmpty()
