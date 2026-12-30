@@ -43,6 +43,7 @@ class StatesController {
       const state = await States.create(updateData);
 
       await CacheService.invalidate("states");
+      await CacheService.invalidate("homeBannerStates");
       await CacheService.invalidate("webCareerPage");
 
       res.status(201).json({ success: true, data: state, message: "State created" });
@@ -115,6 +116,7 @@ class StatesController {
       await state.update(updateData);
 
       await CacheService.invalidate("states");
+      await CacheService.invalidate("homeBannerStates");
       await CacheService.invalidate("webCareerPage");
       await CacheService.invalidate(`state_${id}`);
       res.json({ success: true, data: state, message: "State updated" });
@@ -139,6 +141,7 @@ class StatesController {
       }
 
       await CacheService.invalidate("states");
+      await CacheService.invalidate("homeBannerStates");
       await CacheService.invalidate("webCareerPage");
       await CacheService.invalidate(`state_${id}`);
       res.json({ success: true, message: "State deleted", data: id });

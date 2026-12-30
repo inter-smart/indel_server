@@ -2040,6 +2040,29 @@ const adminEnquiryMail = async (enquiry, serviceTypeName) => {
   }
 };
 
+// Admin notification for the home banner enquiry form
+const adminBannerEnquiryMail = async (enquiry, stateName) => {
+  const mailOptions = {
+    from: process.env.GENERAL_EMAIL_USER,
+    to: process.env.GENERAL_EMAIL_USER,
+    subject: `New Home Banner Enquiry – ${enquiry.name || ""} (${enquiry.phone || ""})`,
+    html: buildAdminDetailsHtml("New Home Banner Enquiry", [
+      ["Name", enquiry.name],
+      ["Phone", enquiry.phone],
+      ["State", stateName],
+      ["Pincode", enquiry.pincode],
+      ["Enquiry ID", enquiry.id],
+    ]),
+  };
+
+  try {
+    await generalTransporter.sendMail(mailOptions);
+    console.log("Admin banner enquiry email sent successfully");
+  } catch (err) {
+    console.error("Admin banner enquiry email send failed:", err);
+  }
+};
+
 // Admin copy of newsLetterConfirmation
 const adminNewsletterMail = async (email) => {
   const mailOptions = {
@@ -2129,6 +2152,7 @@ const adminCareerMail = async (applicant, { applicationType = "Application", job
 
 module.exports = {
   adminEnquiryMail,
+  adminBannerEnquiryMail,
   adminNewsletterMail,
   adminCareerMail,
   sendOtpEmail,

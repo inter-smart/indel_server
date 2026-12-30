@@ -133,6 +133,7 @@ const defineApplicantStates = require("./career/applicantStates"); // New import
 const defineApplicantDistricts = require("./career/applicantDistricts");
 const definePolicyCategories = require("./investors/policyCategory");
 const defineRefreshToken = require("./refreshToken");
+const defineHomeBannerEnquiry = require("./homePage/homeBannerEnquiry");
 
 const models = {
   User: defineUser(sequelize),
@@ -272,6 +273,7 @@ const models = {
   ApplicantStates: defineApplicantStates(sequelize), // New model
   ApplicantDistricts: defineApplicantDistricts(sequelize),
   RefreshToken: defineRefreshToken(sequelize),
+  HomeBannerEnquiry: defineHomeBannerEnquiry(sequelize),
 };
 
 Object.keys(models).forEach((modelName) => {

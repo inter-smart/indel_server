@@ -5,14 +5,17 @@ const JobApplicationsController = require("../controllers/resumeController");
 const createUploadMiddleware = require("../middlewares/multerMiddleware");
 const { uploadResume } = require("../middlewares/resumeUploadMiddleware");
 const InvestorsController = require("../controllers/investorsController");
-const { validateJobApplicationSubmission, validateGeneralApplicationSubmission } = require("../utils/validator");
+const { validateJobApplicationSubmission, validateGeneralApplicationSubmission, validateHomeBannerEnquiry } = require("../utils/validator");
 const JobApplicationSubmissionController = require("../controllers/career/jobApplicationController");
 const MetaDataController = require("../controllers/meta/metaDataController");
 const GoldRateController = require("../controllers/general/goldRateController");
 const FaqController = require("../controllers/faqController");
 const CelebrationsWebController = require("../controllers/celebrations/celebrationsWebController");
 
+const HomeBannerEnquiryController = require("../controllers/homePage/homeBannerEnquiryController");
+
 const authMiddleware = require("../middlewares/authMiddleware");
+const validateMiddleware = require("../middlewares/validateMiddleware");
 
 const upload = createUploadMiddleware("job-applications");
 const uploadField = upload.single("file");
@@ -101,5 +104,9 @@ router.post("/careers/send-otp", JobApplicationSubmissionController.sendOtp);
 router.post("/careers/verify-otp", JobApplicationSubmissionController.verifyOtp);
 router.post("/careers/job-applications/:id/status", staffOnly, JobApplicationSubmissionController.changeStatus);
 router.post("/careers/general-applications/:id/status", staffOnly, JobApplicationSubmissionController.changeStatusGeneral);
+
+// Home banner enquiry form
+router.get("/home-banner-states", HomeBannerEnquiryController.getStates);
+router.post("/home-banner-enquiry", validateHomeBannerEnquiry, validateMiddleware, HomeBannerEnquiryController.create);
 
 module.exports = router;

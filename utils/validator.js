@@ -2032,7 +2032,31 @@ const validateNCDPageContentUpdate = [
   check("second_banner_image_alt").optional().notEmpty().withMessage("Second Banner Image Alt cannot be empty"),
 ];
 
+const validateHomeBannerEnquiry = [
+  check("name")
+    .isString()
+    .trim()
+    .isLength({ min: 2, max: 100 })
+    .withMessage("Name must be 2-100 characters")
+    .not()
+    .matches(/[<>]/)
+    .withMessage("Name contains invalid characters"),
+  check("phone")
+    .isString()
+    .trim()
+    .matches(/^\+?\d{10,15}$/)
+    .withMessage("Contact number must be 10-15 digits"),
+  check("state_id").isInt({ min: 1 }).withMessage("State is required"),
+  check("pincode")
+    .optional({ checkFalsy: true })
+    .isString()
+    .trim()
+    .matches(/^[1-9]\d{5}$/)
+    .withMessage("Pincode must be 6 digits"),
+];
+
 module.exports = {
+  validateHomeBannerEnquiry,
   validateLoanTypes,
   validateLoanTypesUpdate,
   validatePopupServicesUpdate,
